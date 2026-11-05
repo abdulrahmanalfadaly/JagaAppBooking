@@ -1,0 +1,10 @@
+{
+    // Don't reload the app while the sync helper writes settings.json after a Save
+    "liveServer.settings.ignoreFiles": [
+        ".vscode/**",
+        "**/*.scss",
+        "**/*.sass",
+        "**/*.ts",
+        "settings.json"
+    ]
+}
