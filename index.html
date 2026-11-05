@@ -865,6 +865,10 @@
             line-height: 1.5;
         }
 
+        #folderButtons.single {
+            grid-template-columns: 1fr;
+        }
+
         .publish-section .settings-message {
             margin: 12px 0 0;
             line-height: 1.5;
@@ -1061,9 +1065,18 @@
             </div>
 
             <div class="settings-section publish-section">
-                <div class="settings-title">Use these settings on other devices</div>
-                <p class="settings-hint">Designs, fonts and text settings are saved in this browser only, so your phone and GitHub Pages don't have them. Export them as <strong>settings.json</strong>, put it next to index.html in your project, then commit and push. Every device that opens the site will use them.</p>
-                <button class="settings-button full" id="exportSettingsBtn" onclick="exportSettings()">Save &amp; export settings.json</button>
+                <div class="settings-title">Send settings to GitHub</div>
+                <div id="folderLinkArea">
+                    <p class="settings-hint" id="folderStatus"></p>
+                    <div class="settings-buttons" id="folderButtons">
+                        <button class="settings-button" id="linkFolderBtn" onclick="linkProjectFolder()">Link project folder</button>
+                        <button class="settings-button secondary" id="unlinkFolderBtn" onclick="unlinkProjectFolder()">Unlink</button>
+                    </div>
+                </div>
+                <div id="exportArea">
+                    <p class="settings-hint">Changes made here stay in this browser. To use them on every device, export <strong>settings.json</strong>, put it next to index.html in your project, then commit and push.</p>
+                    <button class="settings-button full" id="exportSettingsBtn" onclick="exportSettings()">Save &amp; export settings.json</button>
+                </div>
                 <div class="settings-message" id="exportMessage"></div>
             </div>
         </div>
@@ -1330,15 +1343,24 @@
             remove(key) { return this.run('readwrite', store => store.delete(key)); },
             keys() { return this.run('readonly', store => store.getAllKeys()); },
 
-            // Swap every stored file for these [key, record] pairs in one go (all or nothing)
+            // Swap every stored design and font for these [key, record] pairs in one go (all or nothing)
             replaceAll(entries) {
                 return this.run('readwrite', store => {
-                    let request = store.clear();
-                    for (const [key, record] of entries) request = store.put(record, key);
+                    const request = store.getAllKeys();
+                    request.onsuccess = () => {
+                        request.result.filter(isFileKey).forEach(key => store.delete(key));
+                        for (const [key, record] of entries) store.put(record, key);
+                    };
                     return request;
                 });
             }
         };
+
+        // Designs and fonts; the store also keeps the linked project folder
+        function isFileKey(key) {
+            key = String(key);
+            return key === 'font' || key.startsWith('design:') || key.startsWith('font:');
+        }
 
         let fontCounter = 0;
 
@@ -1381,7 +1403,7 @@
 
         async function loadUploadedFiles() {
             try {
-                const keys = (await fileStore.keys()).map(String);
+                const keys = (await fileStore.keys()).map(String).filter(isFileKey);
                 const entries = [];
                 for (const key of keys) entries.push([key, await fileStore.get(key)]);
                 await useFileRecords(entries);
@@ -1538,7 +1560,7 @@
             ensureDefaultFont(); // start downloading the font right away
             const published = fetchPublishedSettings();
             const facilitiesLoaded = loadFacilities();
-            uploadsReady = loadSettings(published, facilitiesLoaded)
+            uploadsReady = Promise.all([loadSettings(published, facilitiesLoaded), loadProjectFolder()])
                 .catch(error => console.warn('Could not load settings:', error));
             await facilitiesLoaded;
             setDefaultDateTime();
@@ -1619,6 +1641,7 @@
             document.getElementById('saveSettingsBtn').disabled = false;
             document.getElementById('exportSettingsBtn').disabled = false;
             renderEditorControls();
+            renderProjectFolder();
             document.getElementById('homePage').style.display = 'none';
             document.getElementById('coordinatesPage').classList.add('active');
 
@@ -1626,6 +1649,7 @@
             uploadsReady.then(() => {
                 if (!editor) return;
                 renderEditorControls();
+                renderProjectFolder();
                 loadPreviewImage();
             });
         }
@@ -2113,16 +2137,43 @@
             if (!editor) return;
             const button = document.getElementById('saveSettingsBtn');
             button.disabled = true;
+
+            // Ask for the project folder first: the browser only allows that right after a click
+            const folder = await folderWithPermission();
             if (!(await storeEditorChanges('settingsMessage'))) {
                 button.disabled = false;
                 return;
             }
+
+            // With a linked project folder, Save also updates settings.json there for the next push
+            if (projectFolder) {
+                let written = false;
+                if (folder) {
+                    try {
+                        await writeSettingsFile(folder);
+                        written = true;
+                    } catch (error) {
+                        console.error('Could not write settings.json:', error);
+                    }
+                }
+                if (!written) {
+                    button.disabled = false;
+                    renderEditorControls();
+                    showSettingsMessage(folder
+                        ? `Saved in this browser, but settings.json in "${projectFolder.name}" couldn't be updated. Press Save to try again.`
+                        : `Saved in this browser, but settings.json wasn't updated because access to "${projectFolder.name}" wasn't allowed. Press Save and allow it.`);
+                    document.getElementById('settingsMessage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+            }
+
             editor = null;
             goToHome();
         }
 
-        // Every saved design, font and text setting in one file (files as base64)
-        function buildSettingsBundle() {
+        // Every saved design, font and text setting in one file (files as base64).
+        // The id comes from the content, so saving the same settings again leaves the file unchanged.
+        async function buildSettingsBundle() {
             const files = saved => {
                 const out = {};
                 for (const [key, item] of Object.entries(saved)) {
@@ -2131,70 +2182,144 @@
                 }
                 return out;
             };
-            return {
-                app: SETTINGS_APP,
-                version: 1,
-                id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-                exportedAt: new Date().toISOString(),
-                texts: textProfiles,
-                designs: files(customDesigns),
-                fonts: files(customFonts)
-            };
+            const content = { texts: textProfiles, designs: files(customDesigns), fonts: files(customFonts) };
+            let id;
+            try {
+                const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(content)));
+                id = Array.from(new Uint8Array(digest).slice(0, 8), byte => byte.toString(16).padStart(2, '0')).join('');
+            } catch (error) {
+                id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; // no crypto on plain http
+            }
+            return { app: SETTINGS_APP, version: 1, id, ...content };
         }
 
+        // ---------- Linked project folder (Chrome / Edge on a computer) ----------
+        // Linked once from the ⚙ page; after that every Save writes settings.json into it,
+        // so the settings go to GitHub with the next push.
+        const FOLDER_KEY = 'project-folder';
+        let projectFolder = null;
+
+        // Only where the app runs from the project itself (Live Server), so the settings.json
+        // written to the folder is the same one this page loads
+        function canLinkFolder() {
+            return Boolean(window.showDirectoryPicker) &&
+                ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        }
+
+        async function loadProjectFolder() {
+            if (!canLinkFolder()) return;
+            try {
+                projectFolder = (await fileStore.get(FOLDER_KEY)) || null;
+            } catch (error) {
+                projectFolder = null;
+            }
+        }
+
+        // The linked folder, if this site may write to it (asks the browser for permission when needed)
+        async function folderWithPermission() {
+            if (!projectFolder) return null;
+            const options = { mode: 'readwrite' };
+            try {
+                if ((await projectFolder.queryPermission(options)) === 'granted') return projectFolder;
+                if ((await projectFolder.requestPermission(options)) === 'granted') return projectFolder;
+            } catch (error) {
+                console.warn('No access to the project folder:', error);
+            }
+            return null;
+        }
+
+        async function writeSettingsFile(folder) {
+            const bundle = await buildSettingsBundle();
+            const file = await folder.getFileHandle(SETTINGS_FILE, { create: true });
+            const writable = await file.createWritable();
+            await writable.write(JSON.stringify(bundle));
+            await writable.close();
+            // This browser already has these settings: don't load them again from settings.json
+            writeSettingsId(bundle.id);
+        }
+
+        function renderProjectFolder() {
+            const supported = canLinkFolder();
+            document.getElementById('folderLinkArea').hidden = !supported;
+            document.getElementById('exportArea').hidden = supported;
+            if (!supported) return;
+
+            const status = document.getElementById('folderStatus');
+            status.textContent = '';
+            if (projectFolder) {
+                const name = document.createElement('strong');
+                name.textContent = projectFolder.name;
+                status.append('✓ Linked to ', name, '. Every Save also updates settings.json there, so your settings go to GitHub with your next push.');
+            } else {
+                status.textContent = 'Link your project folder once (the folder with index.html). After that, every Save also updates settings.json there, so your settings go to GitHub when you push.';
+            }
+            document.getElementById('linkFolderBtn').textContent = projectFolder ? 'Change folder' : 'Link project folder';
+            document.getElementById('unlinkFolderBtn').style.display = projectFolder ? '' : 'none';
+            document.getElementById('folderButtons').classList.toggle('single', !projectFolder);
+        }
+
+        async function linkProjectFolder() {
+            let folder;
+            try {
+                folder = await window.showDirectoryPicker({ id: 'project', mode: 'readwrite' });
+            } catch (error) {
+                if (error.name !== 'AbortError') showMessage('exportMessage', "Couldn't open the folder picker.");
+                return;
+            }
+
+            try {
+                await folder.getFileHandle('index.html'); // make sure it's the app's folder
+            } catch (error) {
+                showMessage('exportMessage', `"${folder.name}" doesn't have index.html in it. Pick your project folder, the one with index.html and facilities.json.`);
+                return;
+            }
+
+            try {
+                await writeSettingsFile(folder); // what's saved so far goes in right away
+                await fileStore.set(FOLDER_KEY, folder);
+            } catch (error) {
+                console.error('Could not link the folder:', error);
+                showMessage('exportMessage', `Couldn't write settings.json into "${folder.name}". Please try again.`);
+                return;
+            }
+            projectFolder = folder;
+            renderProjectFolder();
+            showMessage('exportMessage', `Linked. settings.json in "${folder.name}" now has your saved settings.`, true);
+        }
+
+        async function unlinkProjectFolder() {
+            projectFolder = null;
+            try {
+                await fileStore.remove(FOLDER_KEY);
+            } catch (error) {
+                console.warn('Could not forget the project folder:', error);
+            }
+            renderProjectFolder();
+            showMessage('exportMessage', 'Unlinked. Save now only changes this browser.', true);
+        }
+
+        // Where there's no folder to link (phones, Firefox, Safari, the GitHub Pages site): download settings.json instead
         async function exportSettings() {
             if (!editor) return;
             const button = document.getElementById('exportSettingsBtn');
             showMessage('exportMessage', '');
-
-            // Chrome and Edge on a computer can save straight into the project folder.
-            // Ask where first: the browser only allows that dialog right after the click.
-            let fileHandle = null;
-            if (window.showSaveFilePicker) {
-                try {
-                    fileHandle = await window.showSaveFilePicker({
-                        suggestedName: SETTINGS_FILE,
-                        types: [{ description: 'Settings file', accept: { 'application/json': ['.json'] } }]
-                    });
-                } catch (error) {
-                    if (error.name === 'AbortError') return; // the dialog was closed
-                    fileHandle = null; // not allowed here: download it instead
-                }
-            }
-
             button.disabled = true;
             try {
                 if (!(await storeEditorChanges('exportMessage'))) return;
                 renderEditorControls();
 
-                const bundle = buildSettingsBundle();
-                const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
-                if (fileHandle) {
-                    const writable = await fileHandle.createWritable();
-                    await writable.write(blob);
-                    await writable.close();
-                } else {
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = SETTINGS_FILE;
-                    document.body.appendChild(link);
-                    link.click();
-                    link.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 60000);
-                }
+                const bundle = await buildSettingsBundle();
+                const url = URL.createObjectURL(new Blob([JSON.stringify(bundle)], { type: 'application/json' }));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = SETTINGS_FILE;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-                // This browser already has these settings: don't load them again from settings.json
                 writeSettingsId(bundle.id);
-
-                const savedAs = fileHandle ? fileHandle.name : SETTINGS_FILE;
-                const rename = savedAs === SETTINGS_FILE
-                    ? ''
-                    : ` Rename it to ${SETTINGS_FILE}.`;
-                showMessage('exportMessage', fileHandle
-                    ? `Saved ${savedAs}.${rename} Make sure it's next to index.html in your project, then commit and push.`
-                    : `Downloaded ${SETTINGS_FILE}. Move it next to index.html in your project (if the browser added a number to the name, rename it to ${SETTINGS_FILE}), then commit and push.`,
-                    true);
+                showMessage('exportMessage', `Downloaded ${SETTINGS_FILE}. Move it next to index.html in your project (if the browser added a number to the name, rename it to ${SETTINGS_FILE}), then commit and push.`, true);
             } catch (error) {
                 console.error('Export failed:', error);
                 showMessage('exportMessage', `Couldn't export ${SETTINGS_FILE}. Please try again.`);
