@@ -850,6 +850,26 @@
             display: block;
         }
 
+        .settings-message.success {
+            background: rgba(56, 239, 125, 0.08);
+            border-color: rgba(56, 239, 125, 0.3);
+            color: #7ee2a8;
+        }
+
+        .publish-section {
+            margin-top: 24px;
+        }
+
+        .publish-section .settings-hint {
+            margin: 0 0 12px;
+            line-height: 1.5;
+        }
+
+        .publish-section .settings-message {
+            margin: 12px 0 0;
+            line-height: 1.5;
+        }
+
         .settings-status:empty {
             display: none;
         }
@@ -1039,6 +1059,13 @@
                 <button class="reset-coordinates-button" onclick="resetCoordinates()">Reset text</button>
                 <button class="save-coordinates-button" id="saveSettingsBtn" onclick="saveCoordinates()">Save</button>
             </div>
+
+            <div class="settings-section publish-section">
+                <div class="settings-title">Use these settings on other devices</div>
+                <p class="settings-hint">Designs, fonts and text settings are saved in this browser only, so your phone and GitHub Pages don't have them. Export them as <strong>settings.json</strong>, put it next to index.html in your project, then commit and push. Every device that opens the site will use them.</p>
+                <button class="settings-button full" id="exportSettingsBtn" onclick="exportSettings()">Save &amp; export settings.json</button>
+                <div class="settings-message" id="exportMessage"></div>
+            </div>
         </div>
     </div>
 
@@ -1106,9 +1133,9 @@
         // Settings from the ⚙ page are kept per facility id ('2', '5', ...) and for 'all'.
         // A facility uses its own setting when it has one, otherwise the 'all' one.
         let textProfiles = {};   // key -> { coords, style }   (always has 'all' once loaded)
-        let customFonts = {};    // key -> { name, family, face }
-        let customDesigns = {};  // key -> { name, url }
-        // Resolves once saved designs and fonts have been read from the device
+        let customFonts = {};    // key -> { name, family, face, record }
+        let customDesigns = {};  // key -> { name, url, record }
+        // Resolves once the designs, fonts and text settings are loaded (from settings.json or this device)
         let uploadsReady = Promise.resolve();
 
         function facilityKey(facility) {
@@ -1217,15 +1244,19 @@
             }
         }
 
-        function loadTextProfiles() {
+        function parseTextProfiles(saved) {
             const profiles = {};
-            const saved = readStorageJson('textProfiles');
             if (saved && typeof saved === 'object') {
                 for (const [key, profile] of Object.entries(saved)) {
                     const coords = profile && cleanCoordinates(profile.coords);
                     if (coords) profiles[key] = { coords, style: sanitizeTextStyle(profile.style) };
                 }
             }
+            return profiles;
+        }
+
+        function loadTextProfiles() {
+            const profiles = parseTextProfiles(readStorageJson('textProfiles'));
             if (!profiles.all) {
                 // Older versions of this page saved one set of text settings for every facility
                 profiles.all = {
@@ -1297,7 +1328,16 @@
             get(key) { return this.run('readonly', store => store.get(key)); },
             set(key, record) { return this.run('readwrite', store => store.put(record, key)); },
             remove(key) { return this.run('readwrite', store => store.delete(key)); },
-            keys() { return this.run('readonly', store => store.getAllKeys()); }
+            keys() { return this.run('readonly', store => store.getAllKeys()); },
+
+            // Swap every stored file for these [key, record] pairs in one go (all or nothing)
+            replaceAll(entries) {
+                return this.run('readwrite', store => {
+                    let request = store.clear();
+                    for (const [key, record] of entries) request = store.put(record, key);
+                    return request;
+                });
+            }
         };
 
         let fontCounter = 0;
@@ -1307,39 +1347,149 @@
             const face = new FontFace(family, record.data.slice(0));
             await face.load(); // rejects if the file isn't a font the browser can read
             document.fonts.add(face);
-            return { name: record.name, family, face };
+            return { name: record.name, family, face, record };
         }
 
         function designFromRecord(record) {
             return {
                 name: record.name,
-                url: URL.createObjectURL(new Blob([record.data], { type: record.type || 'image/png' }))
+                url: URL.createObjectURL(new Blob([record.data], { type: record.type || 'image/png' })),
+                record
             };
+        }
+
+        // Put stored [key, record] pairs into use as the saved designs and fonts
+        async function useFileRecords(entries) {
+            const keys = entries.map(([key]) => key);
+            for (const [key, record] of entries) {
+                if (!record || !record.data) continue;
+
+                if (key.startsWith('design:')) {
+                    customDesigns[key.slice('design:'.length)] = designFromRecord(record);
+                } else if (key.startsWith('font:') || key === 'font') {
+                    // 'font' is from an older version and meant all facilities
+                    if (key === 'font' && keys.includes('font:all')) continue;
+                    const target = key === 'font' ? 'all' : key.slice('font:'.length);
+                    try {
+                        customFonts[target] = await registerFont(record);
+                    } catch (error) {
+                        console.warn('Saved font could not be loaded:', error);
+                    }
+                }
+            }
         }
 
         async function loadUploadedFiles() {
             try {
                 const keys = (await fileStore.keys()).map(String);
-                for (const key of keys) {
-                    const record = await fileStore.get(key);
-                    if (!record || !record.data) continue;
-
-                    if (key.startsWith('design:')) {
-                        customDesigns[key.slice('design:'.length)] = designFromRecord(record);
-                    } else if (key.startsWith('font:') || key === 'font') {
-                        // 'font' is from an older version and meant all facilities
-                        if (key === 'font' && keys.includes('font:all')) continue;
-                        const target = key === 'font' ? 'all' : key.slice('font:'.length);
-                        try {
-                            customFonts[target] = await registerFont(record);
-                        } catch (error) {
-                            console.warn('Saved font could not be loaded:', error);
-                        }
-                    }
-                }
+                const entries = [];
+                for (const key of keys) entries.push([key, await fileStore.get(key)]);
+                await useFileRecords(entries);
             } catch (error) {
                 console.warn('Could not read uploaded designs/fonts:', error);
             }
+        }
+
+        // ---------- settings.json: the same settings on every device ----------
+        // Uploads and ⚙ changes are saved in the browser they were made in. "Export" writes them
+        // all into one settings.json; put it next to index.html and every device that opens the
+        // site uses it. A device takes each exported settings.json once (by its id), so changes
+        // made on that device afterwards stay until a newer settings.json is pushed.
+        const SETTINGS_FILE = 'settings.json';
+        const SETTINGS_APP = 'facility-booking-settings';
+        const SETTINGS_ID_KEY = 'settingsFileId';
+
+        function bufferToBase64(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            }
+            return btoa(binary);
+        }
+
+        function base64ToBuffer(text) {
+            const binary = atob(text);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes.buffer;
+        }
+
+        function readSettingsId() {
+            try {
+                return localStorage.getItem(SETTINGS_ID_KEY);
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function writeSettingsId(id) {
+            try {
+                localStorage.setItem(SETTINGS_ID_KEY, id);
+            } catch (error) {
+                console.warn('Could not remember the settings.json id:', error);
+            }
+        }
+
+        async function fetchPublishedSettings() {
+            try {
+                // no-cache: check with the server every time, so a newly pushed settings.json shows up
+                const response = await fetch(SETTINGS_FILE, { cache: 'no-cache' });
+                if (!response.ok) return null;
+                const bundle = await response.json();
+                return bundle && bundle.app === SETTINGS_APP && typeof bundle.id === 'string' ? bundle : null;
+            } catch (error) {
+                return null; // no settings.json: use what's saved on this device
+            }
+        }
+
+        function bundleRecords(bundle) {
+            const entries = [];
+            for (const [group, prefix] of [['designs', 'design:'], ['fonts', 'font:']]) {
+                for (const [key, file] of Object.entries(bundle[group] || {})) {
+                    if (!file || typeof file.data !== 'string') continue;
+                    entries.push([prefix + key, {
+                        name: String(file.name || 'file'),
+                        type: String(file.type || ''),
+                        data: base64ToBuffer(file.data)
+                    }]);
+                }
+            }
+            return entries;
+        }
+
+        // A settings.json this device hasn't used yet replaces its designs, fonts and text settings
+        async function usePublishedSettings(bundle) {
+            const entries = bundleRecords(bundle); // throws on a damaged file, before anything changes
+            const profiles = parseTextProfiles(bundle.texts);
+            if (!profiles.all) profiles.all = defaultTextProfile();
+
+            textProfiles = profiles;
+            await useFileRecords(entries);
+
+            // Keep them on this device as well, so they're there next time (and offline)
+            try {
+                await fileStore.replaceAll(entries);
+                saveTextProfiles();
+                writeSettingsId(bundle.id);
+            } catch (error) {
+                console.warn('Using settings.json, but could not save it on this device:', error);
+            }
+        }
+
+        async function loadSettings(publishedPromise, facilitiesLoaded) {
+            // Text settings need the default coordinates from facilities.json
+            const [published] = await Promise.all([publishedPromise, facilitiesLoaded]);
+            if (published && published.id !== readSettingsId()) {
+                try {
+                    await usePublishedSettings(published);
+                    return;
+                } catch (error) {
+                    console.warn('settings.json could not be used:', error);
+                }
+            }
+            textProfiles = loadTextProfiles();
+            await loadUploadedFiles();
         }
 
         function loadImage(src) {
@@ -1386,10 +1536,11 @@
         // Initialize
         async function init() {
             ensureDefaultFont(); // start downloading the font right away
-            uploadsReady = loadUploadedFiles();
-            await loadFacilities();
-            // Needs the default coordinates from facilities.json
-            textProfiles = loadTextProfiles();
+            const published = fetchPublishedSettings();
+            const facilitiesLoaded = loadFacilities();
+            uploadsReady = loadSettings(published, facilitiesLoaded)
+                .catch(error => console.warn('Could not load settings:', error));
+            await facilitiesLoaded;
             setDefaultDateTime();
             
             // Search functionality
@@ -1464,7 +1615,9 @@
             select.value = 'all';
 
             showSettingsMessage('');
+            showMessage('exportMessage', '');
             document.getElementById('saveSettingsBtn').disabled = false;
+            document.getElementById('exportSettingsBtn').disabled = false;
             renderEditorControls();
             document.getElementById('homePage').style.display = 'none';
             document.getElementById('coordinatesPage').classList.add('active');
@@ -1499,10 +1652,15 @@
                 ownSetting(key, editor.texts, textProfiles));
         }
 
-        function showSettingsMessage(text) {
-            const box = document.getElementById('settingsMessage');
+        function showMessage(id, text, success = false) {
+            const box = document.getElementById(id);
             box.textContent = text;
             box.classList.toggle('visible', Boolean(text));
+            box.classList.toggle('success', success);
+        }
+
+        function showSettingsMessage(text) {
+            showMessage('settingsMessage', text);
         }
 
         function setStatus(id, prefix, name) {
@@ -1901,41 +2059,40 @@
             updatePreview();
         }
 
-        async function saveCoordinates() {
-            if (!editor) return;
-            const button = document.getElementById('saveSettingsBtn');
-            button.disabled = true;
+        // Save the page's changes on this device and put them into use.
+        // Returns false (and shows why in messageId) if storage failed.
+        async function storeEditorChanges(messageId) {
+            const changes = editor;
 
             // Store uploaded files first, so nothing is half-saved if storage fails
             try {
-                for (const [key, design] of Object.entries(editor.designs)) {
+                for (const [key, design] of Object.entries(changes.designs)) {
                     if (design) await fileStore.set(`design:${key}`, design.record);
                     else await fileStore.remove(`design:${key}`);
                 }
-                for (const [key, font] of Object.entries(editor.fonts)) {
+                for (const [key, font] of Object.entries(changes.fonts)) {
                     if (font) await fileStore.set(`font:${key}`, font.record);
                     else await fileStore.remove(`font:${key}`);
                     if (key === 'all') await fileStore.remove('font'); // key used by an older version
                 }
             } catch (error) {
                 console.error('Could not save uploads:', error);
-                showSettingsMessage("Couldn't save your design or font on this device (storage is blocked or full).");
-                button.disabled = false;
-                return;
+                showMessage(messageId, "Couldn't save your design or font on this device (storage is blocked or full).");
+                return false;
             }
 
             // Put the new designs, fonts and text settings into use
-            for (const [key, design] of Object.entries(editor.designs)) {
+            for (const [key, design] of Object.entries(changes.designs)) {
                 if (customDesigns[key]) URL.revokeObjectURL(customDesigns[key].url);
-                if (design) customDesigns[key] = { name: design.name, url: design.url };
+                if (design) customDesigns[key] = { name: design.name, url: design.url, record: design.record };
                 else delete customDesigns[key];
             }
-            for (const [key, font] of Object.entries(editor.fonts)) {
+            for (const [key, font] of Object.entries(changes.fonts)) {
                 if (customFonts[key]) document.fonts.delete(customFonts[key].face);
-                if (font) customFonts[key] = { name: font.name, family: font.family, face: font.face };
+                if (font) customFonts[key] = { name: font.name, family: font.family, face: font.face, record: font.record };
                 else delete customFonts[key];
             }
-            for (const [key, profile] of Object.entries(editor.texts)) {
+            for (const [key, profile] of Object.entries(changes.texts)) {
                 if (profile) textProfiles[key] = copyTextProfile(profile);
                 else if (key !== 'all') delete textProfiles[key];
             }
@@ -1945,8 +2102,105 @@
                 console.error('Could not save text settings:', error);
             }
 
+            // Everything is saved now, so there's nothing left to throw away on Back
+            changes.designs = {};
+            changes.fonts = {};
+            changes.texts = {};
+            return true;
+        }
+
+        async function saveCoordinates() {
+            if (!editor) return;
+            const button = document.getElementById('saveSettingsBtn');
+            button.disabled = true;
+            if (!(await storeEditorChanges('settingsMessage'))) {
+                button.disabled = false;
+                return;
+            }
             editor = null;
             goToHome();
+        }
+
+        // Every saved design, font and text setting in one file (files as base64)
+        function buildSettingsBundle() {
+            const files = saved => {
+                const out = {};
+                for (const [key, item] of Object.entries(saved)) {
+                    if (!item || !item.record) continue;
+                    out[key] = { name: item.record.name, type: item.record.type, data: bufferToBase64(item.record.data) };
+                }
+                return out;
+            };
+            return {
+                app: SETTINGS_APP,
+                version: 1,
+                id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+                exportedAt: new Date().toISOString(),
+                texts: textProfiles,
+                designs: files(customDesigns),
+                fonts: files(customFonts)
+            };
+        }
+
+        async function exportSettings() {
+            if (!editor) return;
+            const button = document.getElementById('exportSettingsBtn');
+            showMessage('exportMessage', '');
+
+            // Chrome and Edge on a computer can save straight into the project folder.
+            // Ask where first: the browser only allows that dialog right after the click.
+            let fileHandle = null;
+            if (window.showSaveFilePicker) {
+                try {
+                    fileHandle = await window.showSaveFilePicker({
+                        suggestedName: SETTINGS_FILE,
+                        types: [{ description: 'Settings file', accept: { 'application/json': ['.json'] } }]
+                    });
+                } catch (error) {
+                    if (error.name === 'AbortError') return; // the dialog was closed
+                    fileHandle = null; // not allowed here: download it instead
+                }
+            }
+
+            button.disabled = true;
+            try {
+                if (!(await storeEditorChanges('exportMessage'))) return;
+                renderEditorControls();
+
+                const bundle = buildSettingsBundle();
+                const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
+                if (fileHandle) {
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                } else {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = SETTINGS_FILE;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                }
+
+                // This browser already has these settings: don't load them again from settings.json
+                writeSettingsId(bundle.id);
+
+                const savedAs = fileHandle ? fileHandle.name : SETTINGS_FILE;
+                const rename = savedAs === SETTINGS_FILE
+                    ? ''
+                    : ` Rename it to ${SETTINGS_FILE}.`;
+                showMessage('exportMessage', fileHandle
+                    ? `Saved ${savedAs}.${rename} Make sure it's next to index.html in your project, then commit and push.`
+                    : `Downloaded ${SETTINGS_FILE}. Move it next to index.html in your project (if the browser added a number to the name, rename it to ${SETTINGS_FILE}), then commit and push.`,
+                    true);
+            } catch (error) {
+                console.error('Export failed:', error);
+                showMessage('exportMessage', `Couldn't export ${SETTINGS_FILE}. Please try again.`);
+            } finally {
+                button.disabled = false;
+            }
         }
 
         function cancelCoordinates() {
