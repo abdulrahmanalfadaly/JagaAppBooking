@@ -693,6 +693,177 @@
             left: 100%;
         }
 
+        /* Design & Text settings */
+        .settings-section {
+            background: rgba(20, 20, 25, 0.8);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        .settings-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .settings-label {
+            display: block;
+            color: #b0b0b0;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .settings-select {
+            width: 100%;
+            background: rgba(10, 10, 15, 0.8);
+            color: #ffffff;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+
+        .settings-status {
+            color: #b0b0b0;
+            font-size: 13px;
+            margin-bottom: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .settings-status strong {
+            color: #ffffff;
+            font-weight: 500;
+        }
+
+        .settings-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .settings-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            font-family: inherit;
+        }
+
+        .settings-button.secondary {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .settings-button:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .settings-control {
+            display: grid;
+            grid-template-columns: 56px 1fr auto;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            font-size: 14px;
+            color: #b0b0b0;
+        }
+
+        .settings-control input[type="range"] {
+            width: 100%;
+            accent-color: #667eea;
+        }
+
+        .settings-inline {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #b0b0b0;
+            font-size: 13px;
+        }
+
+        .settings-number {
+            width: 70px;
+            background: rgba(10, 10, 15, 0.8);
+            color: #ffffff;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 14px;
+        }
+
+        .settings-value {
+            color: #ffffff;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .settings-control input[type="color"] {
+            width: 100%;
+            height: 36px;
+            background: none;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 8px;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        .settings-hint {
+            color: #777;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .settings-message {
+            display: none;
+            background: rgba(255, 75, 75, 0.1);
+            border: 1px solid rgba(255, 75, 75, 0.3);
+            color: #ff8b8b;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .settings-message.visible {
+            display: block;
+        }
+
+        .settings-status:empty {
+            display: none;
+        }
+
+        .settings-button.full {
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        .coord-item input {
+            width: 64px;
+            margin: 0 4px;
+        }
+
         @media (max-width: 480px) {
             .container {
                 padding: 15px;
@@ -718,6 +889,10 @@
             .coordinates-actions {
                 grid-template-columns: 1fr;
             }
+
+            .coordinates-display-panel {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -727,10 +902,9 @@
         <div id="homePage">
             <div class="header">
                 <div class="header-left">
-                    <button class="back-button" id="backButton" onclick="goBack()">←</button>
                     <h1>Select Facility</h1>
                 </div>
-                <button class="coordinates-button" id="coordinatesBtn" onclick="openCoordinates()" title="Configure Text Position">⚙</button>
+                <button class="coordinates-button" id="coordinatesBtn" onclick="openCoordinates()" title="Design &amp; text settings">⚙</button>
             </div>
             <input type="text" class="search-box" placeholder="Search keywords..." id="searchBox">
             <div class="facilities-grid" id="facilitiesGrid"></div>
@@ -774,7 +948,7 @@
                     <h1>Booking Confirmed</h1>
                 </div>
             </div>
-            <p class="success-message">Your booking has been confirmed</p>
+            <p class="success-message" id="resultMessage">Your booking has been confirmed</p>
             <div class="result-image-container">
                 <canvas id="resultCanvas"></canvas>
             </div>
@@ -784,27 +958,86 @@
             </div>
         </div>
 
-        <!-- Coordinates Configuration Page -->
+        <!-- Design & Text Settings Page -->
         <div id="coordinatesPage" class="coordinates-page">
             <div class="header">
                 <div class="header-left">
-                    <button class="back-button visible" onclick="goToHome()">←</button>
-                    <h1>Text Coordinates</h1>
+                    <button class="back-button visible" onclick="cancelCoordinates()">←</button>
+                    <h1>Design &amp; Text</h1>
                 </div>
             </div>
-            
-            <div class="coordinates-display-panel">
-                <div class="coord-item">Date: <strong>X: <span id="dateXValue">193</span>, Y: <span id="dateYValue">635</span></strong></div>
-                <div class="coord-item">Time: <strong>X: <span id="timeXValue">191</span>, Y: <span id="timeYValue">680</span></strong></div>
+
+            <div class="settings-message" id="settingsMessage"></div>
+
+            <div class="settings-section">
+                <label class="settings-title" for="settingsTarget" style="display:block">Settings for</label>
+                <select id="settingsTarget" class="settings-select" onchange="changeSettingsTarget(this.value)"></select>
+                <div class="settings-status" id="scopeStatus"></div>
+                <button class="settings-button secondary full" id="useAllSettingsBtn" onclick="useAllFacilitiesSettings()">Use the All facilities settings</button>
             </div>
-            
+
+            <div class="settings-section">
+                <div class="settings-title">Design</div>
+                <div class="settings-status" id="designStatus"></div>
+                <div class="settings-buttons">
+                    <label class="settings-button" for="designInput">Upload design</label>
+                    <button class="settings-button secondary" id="removeDesignBtn" onclick="removeDesign()">Remove</button>
+                </div>
+                <input type="file" id="designInput" class="visually-hidden" accept="image/*" onchange="handleDesignUpload(this)">
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">Font</div>
+                <div class="settings-status" id="fontStatus"></div>
+                <div class="settings-buttons">
+                    <label class="settings-button" for="fontInput">Upload font</label>
+                    <button class="settings-button secondary" id="removeFontBtn" onclick="removeFont()">Remove</button>
+                </div>
+                <input type="file" id="fontInput" class="visually-hidden" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" onchange="handleFontUpload(this)">
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">Text</div>
+                <div class="settings-status" id="textStatus"></div>
+                <div class="settings-control">
+                    <label for="textSizeRange">Size</label>
+                    <input type="range" id="textSizeRange" min="6" max="100" step="0.5" oninput="setTextSize(this.value, this)">
+                    <span class="settings-inline">
+                        <input type="number" id="textSizeInput" class="settings-number" min="6" max="200" step="0.5" oninput="setTextSize(this.value, this)" onchange="syncTextControls()">px
+                    </span>
+                </div>
+                <div class="settings-control">
+                    <label for="textWeightRange">Weight</label>
+                    <input type="range" id="textWeightRange" min="400" max="900" step="50" oninput="setTextWeight(this.value)">
+                    <span class="settings-value" id="textWeightValue"></span>
+                </div>
+                <div class="settings-control">
+                    <label for="textColorInput">Color</label>
+                    <input type="color" id="textColorInput" oninput="setTextColor(this.value)">
+                    <span class="settings-value" id="textColorValue"></span>
+                </div>
+                <p class="settings-hint">Weight thickens the font you're using. For thinner text, upload a lighter font file.</p>
+            </div>
+
+            <div class="coordinates-display-panel">
+                <div class="coord-item">Date
+                    X<input type="number" class="settings-number" id="dateXInput" oninput="setCoordinate('dateX', this.value)">
+                    Y<input type="number" class="settings-number" id="dateYInput" oninput="setCoordinate('dateY', this.value)">
+                </div>
+                <div class="coord-item">Time
+                    X<input type="number" class="settings-number" id="timeXInput" oninput="setCoordinate('timeX', this.value)">
+                    Y<input type="number" class="settings-number" id="timeYInput" oninput="setCoordinate('timeY', this.value)">
+                </div>
+            </div>
+            <p class="settings-hint">Drag the date or time on the preview to move it.</p>
+
             <div class="preview-canvas-container">
                 <canvas id="previewCanvas"></canvas>
             </div>
 
             <div class="coordinates-actions">
-                <button class="reset-coordinates-button" onclick="resetCoordinates()">Reset</button>
-                <button class="save-coordinates-button" onclick="saveCoordinates()">Save Coordinates</button>
+                <button class="reset-coordinates-button" onclick="resetCoordinates()">Reset text</button>
+                <button class="save-coordinates-button" id="saveSettingsBtn" onclick="saveCoordinates()">Save</button>
             </div>
         </div>
     </div>
@@ -855,12 +1088,273 @@
                 timeY: 680
             }
         };
+        // Coordinates from facilities.json: the default text position
+        let defaultCoordinates = { ...configData.textCoordinates };
 
         // State
         let currentFacility = null;
         let selectedDate = new Date();
         let selectedTime = null;
         let currentCalendarDate = new Date();
+
+        // ---------- Text style and fonts ----------
+        const DEFAULT_FONT_FAMILY = 'Fixga Medium';
+        const FONT_FALLBACKS = '-apple-system, BlinkMacSystemFont, Arial, sans-serif';
+        const DEFAULT_TEXT_STYLE = { size: 20, weight: 400, color: '#dcd7d6' };
+        const WEIGHT_NAMES = { 400: 'Regular', 500: 'Medium', 600: 'Semi Bold', 700: 'Bold', 800: 'Extra Bold', 900: 'Black' };
+
+        // Settings from the ⚙ page are kept per facility id ('2', '5', ...) and for 'all'.
+        // A facility uses its own setting when it has one, otherwise the 'all' one.
+        let textProfiles = {};   // key -> { coords, style }   (always has 'all' once loaded)
+        let customFonts = {};    // key -> { name, family, face }
+        let customDesigns = {};  // key -> { name, url }
+        // Resolves once saved designs and fonts have been read from the device
+        let uploadsReady = Promise.resolve();
+
+        function facilityKey(facility) {
+            return facility ? String(facility.id) : 'all';
+        }
+
+        // A facility's own setting: an unsaved change from the ⚙ page if there is one
+        // (null means it was removed there), otherwise what's saved
+        function ownSetting(key, draft, saved) {
+            if (draft && key in draft) return draft[key];
+            return saved[key] || null;
+        }
+
+        // The setting a facility actually uses: its own, otherwise the one for all facilities
+        function effectiveSetting(key, draft, saved) {
+            return (key !== 'all' && ownSetting(key, draft, saved)) || ownSetting('all', draft, saved);
+        }
+
+        function defaultTextProfile() {
+            return { coords: { ...defaultCoordinates }, style: { ...DEFAULT_TEXT_STYLE } };
+        }
+
+        function copyTextProfile(profile) {
+            return { coords: { ...profile.coords }, style: { ...profile.style } };
+        }
+
+        function textProfileFor(key, draft) {
+            return effectiveSetting(key, draft, textProfiles) || defaultTextProfile();
+        }
+
+        function fontFamilyFor(key, draft) {
+            const font = effectiveSetting(key, draft, customFonts);
+            return font ? font.family : DEFAULT_FONT_FAMILY;
+        }
+
+        // Which image a booking uses: the facility's design, else the design for
+        // all facilities, else the built-in template
+        function designSrc(facility, draft) {
+            const design = effectiveSetting(facilityKey(facility), draft, customDesigns);
+            if (design) return design.url;
+            return facility ? facility.templateImage : configData.sampleImage;
+        }
+
+        function fontString(style, family) {
+            return `${style.size}px "${family}", ${FONT_FALLBACKS}`;
+        }
+
+        // Custom fonts only download when something uses them, so the default font
+        // has to be loaded before drawing or the canvas falls back to Arial.
+        // (Uploaded fonts are already loaded when they're added.)
+        let defaultFontReady = null;
+
+        function ensureDefaultFont() {
+            if (!defaultFontReady) {
+                defaultFontReady = (document.fonts && document.fonts.load)
+                    ? document.fonts.load(`20px "${DEFAULT_FONT_FAMILY}"`).catch(err => console.warn('Font failed to load:', err))
+                    : Promise.resolve();
+            }
+            return defaultFontReady;
+        }
+
+        // Weight: 400 draws the font as it is; each +100 thickens the letters by ~2% of the
+        // text size with an outline in the same colour, so it works with any single font file.
+        function weightStroke(style) {
+            return Math.max(0, (style.weight - 400) / 100) * style.size * 0.02;
+        }
+
+        function drawText(ctx, text, x, y, style, family) {
+            ctx.font = fontString(style, family);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = style.color;
+            ctx.fillText(text, x, y);
+
+            const stroke = weightStroke(style);
+            if (stroke > 0) {
+                ctx.strokeStyle = style.color;
+                ctx.lineWidth = stroke;
+                ctx.lineJoin = 'round';
+                ctx.strokeText(text, x, y);
+            }
+        }
+
+        function sanitizeTextStyle(style) {
+            const clean = { ...DEFAULT_TEXT_STYLE };
+            if (!style) return clean;
+            if (Number.isFinite(style.size)) clean.size = Math.min(200, Math.max(6, style.size));
+            if (Number.isFinite(style.weight)) clean.weight = Math.min(900, Math.max(400, Math.round(style.weight / 50) * 50));
+            if (/^#[0-9a-f]{6}$/i.test(style.color)) clean.color = style.color;
+            return clean;
+        }
+
+        function cleanCoordinates(coords) {
+            if (!isValidCoordinates(coords)) return null;
+            return {
+                dateX: Math.round(coords.dateX), dateY: Math.round(coords.dateY),
+                timeX: Math.round(coords.timeX), timeY: Math.round(coords.timeY)
+            };
+        }
+
+        function readStorageJson(key) {
+            try {
+                return JSON.parse(localStorage.getItem(key));
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function loadTextProfiles() {
+            const profiles = {};
+            const saved = readStorageJson('textProfiles');
+            if (saved && typeof saved === 'object') {
+                for (const [key, profile] of Object.entries(saved)) {
+                    const coords = profile && cleanCoordinates(profile.coords);
+                    if (coords) profiles[key] = { coords, style: sanitizeTextStyle(profile.style) };
+                }
+            }
+            if (!profiles.all) {
+                // Older versions of this page saved one set of text settings for every facility
+                profiles.all = {
+                    coords: cleanCoordinates(readStorageJson('textCoordinates')) || { ...defaultCoordinates },
+                    style: sanitizeTextStyle(readStorageJson('textStyle'))
+                };
+            }
+            return profiles;
+        }
+
+        function saveTextProfiles() {
+            localStorage.setItem('textProfiles', JSON.stringify(textProfiles));
+            localStorage.removeItem('textCoordinates'); // replaced by textProfiles
+            localStorage.removeItem('textStyle');
+        }
+
+        function formatDate(date) {
+            // "Monday, 02 Dec 2024"
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${days[date.getDay()]}, ${day} ${months[date.getMonth()]} ${date.getFullYear()}`;
+        }
+
+        // ---------- Uploaded designs and fonts (kept on this device in IndexedDB) ----------
+        // Records look like { name, type, data: ArrayBuffer }.
+        // Keys: 'design:<key>' and 'font:<key>', where <key> is 'all' or a facility id.
+        const fileStore = {
+            dbPromise: null,
+
+            open() {
+                if (!this.dbPromise) {
+                    this.dbPromise = new Promise((resolve, reject) => {
+                        const request = indexedDB.open('facility-booking', 1);
+                        request.onupgradeneeded = () => request.result.createObjectStore('files');
+                        request.onsuccess = () => {
+                            const db = request.result;
+                            // If another tab needs to upgrade or clear the database, let it go
+                            // instead of leaving that tab (and later saves here) stuck waiting
+                            db.onversionchange = () => {
+                                db.close();
+                                this.dbPromise = null;
+                            };
+                            resolve(db);
+                        };
+                        request.onerror = () => reject(request.error);
+                    }).catch(error => {
+                        this.dbPromise = null;
+                        throw error;
+                    });
+                }
+                return this.dbPromise;
+            },
+
+            run(mode, makeRequest) {
+                const work = this.open().then(db => new Promise((resolve, reject) => {
+                    const tx = db.transaction('files', mode);
+                    const request = makeRequest(tx.objectStore('files'));
+                    tx.oncomplete = () => resolve(request.result);
+                    tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error);
+                }));
+                // Never hang the app if storage doesn't answer (blocked, broken private mode, ...)
+                const timeout = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('Storage did not respond')), 5000));
+                return Promise.race([work, timeout]);
+            },
+
+            get(key) { return this.run('readonly', store => store.get(key)); },
+            set(key, record) { return this.run('readwrite', store => store.put(record, key)); },
+            remove(key) { return this.run('readwrite', store => store.delete(key)); },
+            keys() { return this.run('readonly', store => store.getAllKeys()); }
+        };
+
+        let fontCounter = 0;
+
+        async function registerFont(record) {
+            const family = `UploadedFont${++fontCounter}`;
+            const face = new FontFace(family, record.data.slice(0));
+            await face.load(); // rejects if the file isn't a font the browser can read
+            document.fonts.add(face);
+            return { name: record.name, family, face };
+        }
+
+        function designFromRecord(record) {
+            return {
+                name: record.name,
+                url: URL.createObjectURL(new Blob([record.data], { type: record.type || 'image/png' }))
+            };
+        }
+
+        async function loadUploadedFiles() {
+            try {
+                const keys = (await fileStore.keys()).map(String);
+                for (const key of keys) {
+                    const record = await fileStore.get(key);
+                    if (!record || !record.data) continue;
+
+                    if (key.startsWith('design:')) {
+                        customDesigns[key.slice('design:'.length)] = designFromRecord(record);
+                    } else if (key.startsWith('font:') || key === 'font') {
+                        // 'font' is from an older version and meant all facilities
+                        if (key === 'font' && keys.includes('font:all')) continue;
+                        const target = key === 'font' ? 'all' : key.slice('font:'.length);
+                        try {
+                            customFonts[target] = await registerFont(record);
+                        } catch (error) {
+                            console.warn('Saved font could not be loaded:', error);
+                        }
+                    }
+                }
+            } catch (error) {
+                console.warn('Could not read uploaded designs/fonts:', error);
+            }
+        }
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+                img.src = src;
+            });
+        }
+
+        function isValidCoordinates(coords) {
+            return coords && ['dateX', 'dateY', 'timeX', 'timeY']
+                .every(key => Number.isFinite(coords[key]));
+        }
 
         // Load facilities from JSON file
         async function loadFacilities() {
@@ -870,27 +1364,32 @@
                     throw new Error('Failed to load facilities.json');
                 }
                 const data = await response.json();
-                
+
                 // Extract config and facilities
                 configData.sampleImage = data.sampleImage || '';
-                configData.textCoordinates = data.textCoordinates || configData.textCoordinates;
-                facilitiesData = data.facilities || [];
-                
-                // Load saved coordinates from localStorage
-                const savedCoords = localStorage.getItem('textCoordinates');
-                if (savedCoords) {
-                    configData.textCoordinates = JSON.parse(savedCoords);
+                if (isValidCoordinates(data.textCoordinates)) {
+                    configData.textCoordinates = { ...data.textCoordinates };
                 }
-                
+                defaultCoordinates = { ...configData.textCoordinates };
+                facilitiesData = data.facilities || [];
+
                 renderFacilities();
             } catch (error) {
                 console.error('Error loading facilities:', error);
+                document.getElementById('facilitiesGrid').innerHTML = `
+                    <p class="subtitle">Couldn't load facilities. If you opened index.html straight from
+                    your files, run it from a web server instead (e.g. <code>python -m http.server</code>).</p>
+                `;
             }
         }
 
         // Initialize
         async function init() {
+            ensureDefaultFont(); // start downloading the font right away
+            uploadsReady = loadUploadedFiles();
             await loadFacilities();
+            // Needs the default coordinates from facilities.json
+            textProfiles = loadTextProfiles();
             setDefaultDateTime();
             
             // Search functionality
@@ -935,53 +1434,332 @@
             document.getElementById('coordinatesPage').classList.remove('active');
         }
 
-        // Coordinates Configuration Functions
+        // ---------- Design & Text settings page (⚙) ----------
+        // Everything on the page applies to the facility picked at the top ("Settings for").
+        // Changes are kept in `editor` until Save; Back throws them away.
+        let editor = null;
+
         let dragState = {
             isDragging: false,
             dragTarget: null, // 'date' or 'time'
+            offset: { x: 0, y: 0 },
             canvasImage: null,
-            canvasRect: null
+            boxes: {},
+            listenersAttached: false
         };
 
         function openCoordinates() {
+            editor = {
+                target: 'all',
+                designs: {}, // key -> { name, url, record } or null (removed)
+                fonts: {},   // key -> { name, family, face, record } or null (removed)
+                texts: {}    // key -> { coords, style } or null (removed: use the All facilities text)
+            };
+            dragState.canvasImage = null;
+
+            const select = document.getElementById('settingsTarget');
+            select.innerHTML = '';
+            select.add(new Option('All facilities', 'all'));
+            facilitiesData.forEach(facility => select.add(new Option(facility.name, String(facility.id))));
+            select.value = 'all';
+
+            showSettingsMessage('');
+            document.getElementById('saveSettingsBtn').disabled = false;
+            renderEditorControls();
             document.getElementById('homePage').style.display = 'none';
             document.getElementById('coordinatesPage').classList.add('active');
-            
-            // Load image and setup drag
+
+            setupCanvasDrag();
+            uploadsReady.then(() => {
+                if (!editor) return;
+                renderEditorControls();
+                loadPreviewImage();
+            });
+        }
+
+        function editorFacility() {
+            return editor.target === 'all' ? null : facilitiesData.find(f => String(f.id) === editor.target);
+        }
+
+        // The text settings the selected facility uses right now (maybe inherited from All facilities)
+        function editorText() {
+            return textProfileFor(editor.target, editor.texts);
+        }
+
+        // The selected facility's own text settings, created from what it uses now on its first change
+        function editableText() {
+            const key = editor.target;
+            if (!editor.texts[key]) editor.texts[key] = copyTextProfile(editorText());
+            return editor.texts[key];
+        }
+
+        function hasOwnSettings(key) {
+            return Boolean(ownSetting(key, editor.designs, customDesigns) ||
+                ownSetting(key, editor.fonts, customFonts) ||
+                ownSetting(key, editor.texts, textProfiles));
+        }
+
+        function showSettingsMessage(text) {
+            const box = document.getElementById('settingsMessage');
+            box.textContent = text;
+            box.classList.toggle('visible', Boolean(text));
+        }
+
+        function setStatus(id, prefix, name) {
+            const element = document.getElementById(id);
+            element.textContent = prefix;
+            if (name) {
+                const strong = document.createElement('strong');
+                strong.textContent = name;
+                element.append(strong);
+            }
+        }
+
+        function renderStatuses() {
+            if (!editor) return;
+            const key = editor.target;
+            const isAll = key === 'all';
+            const facility = editorFacility();
+
+            // Mark facilities that have their own settings in the picker
+            [...document.getElementById('settingsTarget').options].forEach(option => {
+                if (option.value === 'all') return;
+                const name = facilitiesData.find(f => String(f.id) === option.value).name;
+                option.text = hasOwnSettings(option.value) ? `${name} (own settings)` : name;
+            });
+
+            const ownAny = !isAll && hasOwnSettings(key);
+            setStatus('scopeStatus', isAll
+                ? 'Facilities without their own settings use these.'
+                : `Changes here only apply to ${facility.name}.` +
+                  (ownAny ? '' : ' Until you change something, it uses the All facilities settings.'));
+            document.getElementById('useAllSettingsBtn').style.display = ownAny ? '' : 'none';
+
+            // Design
+            const ownDesign = ownSetting(key, editor.designs, customDesigns);
+            const allDesign = ownSetting('all', editor.designs, customDesigns);
+            if (ownDesign) setStatus('designStatus', 'Your design: ', ownDesign.name);
+            else if (!isAll && allDesign) setStatus('designStatus', 'Using the All facilities design: ', allDesign.name);
+            else setStatus('designStatus', '', isAll ? 'Built-in templates' : 'Built-in template');
+            document.getElementById('removeDesignBtn').disabled = !ownDesign;
+
+            // Font
+            const ownFont = ownSetting(key, editor.fonts, customFonts);
+            const allFont = ownSetting('all', editor.fonts, customFonts);
+            if (ownFont) setStatus('fontStatus', 'Your font: ', ownFont.name);
+            else if (!isAll && allFont) setStatus('fontStatus', 'Using the All facilities font: ', allFont.name);
+            else setStatus('fontStatus', '', `${DEFAULT_FONT_FAMILY} (default)`);
+            document.getElementById('removeFontBtn').disabled = !ownFont;
+
+            // Text
+            const ownText = !isAll && ownSetting(key, editor.texts, textProfiles);
+            setStatus('textStatus', isAll ? ''
+                : ownText ? 'This facility has its own text settings.'
+                : 'Using the All facilities text settings.');
+        }
+
+        function renderEditorControls() {
+            if (!editor) return;
+            renderStatuses();
+            syncTextControls();
+            updateCoordinateFields();
+        }
+
+        function syncTextControls(source) {
+            if (!editor) return;
+            const { size, weight, color } = editorText().style;
+            const sizeRange = document.getElementById('textSizeRange');
+            const sizeInput = document.getElementById('textSizeInput');
+            if (source !== sizeRange) sizeRange.value = Math.min(100, size);
+            if (source !== sizeInput) sizeInput.value = size;
+            document.getElementById('textWeightRange').value = weight;
+            const name = WEIGHT_NAMES[Math.round(weight / 100) * 100] || '';
+            document.getElementById('textWeightValue').textContent = `${weight} · ${name}`;
+            document.getElementById('textColorInput').value = color;
+            document.getElementById('textColorValue').textContent = color;
+        }
+
+        function updateCoordinateFields() {
+            if (!editor) return;
+            const coords = editorText().coords;
+            // Don't overwrite a box while you're typing in it
+            [['dateX', 'dateXInput'], ['dateY', 'dateYInput'], ['timeX', 'timeXInput'], ['timeY', 'timeYInput']]
+                .forEach(([key, id]) => {
+                    const input = document.getElementById(id);
+                    if (document.activeElement !== input) input.value = coords[key];
+                });
+        }
+
+        function setTextSize(value, source) {
+            const size = parseFloat(value);
+            if (!editor || !Number.isFinite(size) || size < 6) return;
+            editableText().style.size = Math.min(200, size);
+            renderStatuses();
+            syncTextControls(source);
+            updatePreview();
+        }
+
+        function setTextWeight(value) {
+            if (!editor) return;
+            editableText().style.weight = sanitizeTextStyle({ weight: parseFloat(value) }).weight;
+            renderStatuses();
+            syncTextControls();
+            updatePreview();
+        }
+
+        function setTextColor(value) {
+            if (!editor || !/^#[0-9a-f]{6}$/i.test(value)) return;
+            editableText().style.color = value;
+            renderStatuses();
+            syncTextControls();
+            updatePreview();
+        }
+
+        function setCoordinate(key, value) {
+            const number = parseFloat(value);
+            if (!editor || !Number.isFinite(number)) return;
+            editableText().coords[key] = Math.round(number);
+            renderStatuses();
+            updatePreview();
+        }
+
+        function changeSettingsTarget(value) {
+            editor.target = value;
+            renderEditorControls();
             loadPreviewImage();
         }
 
-        function loadPreviewImage() {
-            const img = new Image();
-            img.onload = function() {
-                dragState.canvasImage = img;
-                setupCanvasDrag();
+        function revokeDraftDesign(key) {
+            const draft = editor && editor.designs[key];
+            if (draft) URL.revokeObjectURL(draft.url);
+        }
+
+        function discardDraftFont(key) {
+            const draft = editor && editor.fonts[key];
+            if (draft) document.fonts.delete(draft.face);
+        }
+
+        async function handleDesignUpload(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file || !editor) return;
+
+            const target = editor.target;
+            let url = null;
+            try {
+                const data = await file.arrayBuffer();
+                const record = { name: file.name, type: file.type || 'image/png', data };
+                url = URL.createObjectURL(new Blob([data], { type: record.type }));
+                await loadImage(url); // make sure the browser can actually open it
+                if (!editor) return URL.revokeObjectURL(url);
+
+                revokeDraftDesign(target);
+                editor.designs[target] = { name: file.name, url, record };
+                showSettingsMessage('');
+                renderEditorControls();
+                loadPreviewImage();
+            } catch (error) {
+                if (url) URL.revokeObjectURL(url);
+                console.error('Design upload failed:', error);
+                showSettingsMessage(`"${file.name}" isn't an image this browser can open. Try a PNG or JPG.`);
+            }
+        }
+
+        function removeDesign() {
+            if (!editor) return;
+            revokeDraftDesign(editor.target);
+            editor.designs[editor.target] = null;
+            renderEditorControls();
+            loadPreviewImage();
+        }
+
+        async function handleFontUpload(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file || !editor) return;
+
+            const target = editor.target;
+            try {
+                const data = await file.arrayBuffer();
+                const record = { name: file.name, type: file.type || 'font/ttf', data };
+                const font = await registerFont(record);
+                if (!editor) return document.fonts.delete(font.face);
+
+                discardDraftFont(target);
+                editor.fonts[target] = { ...font, record };
+                showSettingsMessage('');
+                renderEditorControls();
                 updatePreview();
-            };
-            img.src = configData.sampleImage;
+            } catch (error) {
+                console.error('Font upload failed:', error);
+                showSettingsMessage(`"${file.name}" isn't a font this browser can read. Use a .ttf, .otf, .woff or .woff2 file.`);
+            }
+        }
+
+        function removeFont() {
+            if (!editor) return;
+            discardDraftFont(editor.target);
+            editor.fonts[editor.target] = null;
+            renderEditorControls();
+            ensureDefaultFont().then(updatePreview);
+        }
+
+        // Drop the selected facility's own design, font and text so it follows All facilities again
+        function useAllFacilitiesSettings() {
+            if (!editor || editor.target === 'all') return;
+            const key = editor.target;
+            revokeDraftDesign(key);
+            discardDraftFont(key);
+            editor.designs[key] = null;
+            editor.fonts[key] = null;
+            editor.texts[key] = null;
+            renderEditorControls();
+            loadPreviewImage();
+        }
+
+        let previewLoadId = 0;
+
+        function loadPreviewImage() {
+            if (!editor) return;
+            const loadId = ++previewLoadId;
+            const src = designSrc(editorFacility(), editor.designs);
+
+            Promise.all([loadImage(src), ensureDefaultFont()])
+                .then(([img]) => {
+                    if (loadId !== previewLoadId || !editor) return;
+                    dragState.canvasImage = img;
+                    updatePreview();
+                })
+                .catch(error => {
+                    console.error('Error loading preview:', error);
+                    showSettingsMessage("Couldn't load this design for the preview.");
+                });
         }
 
         function setupCanvasDrag() {
+            // Attach once; adding them on every visit stacked up duplicate handlers
+            if (dragState.listenersAttached) return;
+            dragState.listenersAttached = true;
+
             const canvas = document.getElementById('previewCanvas');
-            
-            // Remove old listeners
-            canvas.onmousedown = null;
-            canvas.onmousemove = null;
-            canvas.onmouseup = null;
-            canvas.ontouchstart = null;
-            canvas.ontouchmove = null;
-            canvas.ontouchend = null;
-            
+
             // Mouse events
             canvas.addEventListener('mousedown', handleDragStart);
             canvas.addEventListener('mousemove', handleDragMove);
             canvas.addEventListener('mouseup', handleDragEnd);
             canvas.addEventListener('mouseleave', handleDragEnd);
-            
-            // Touch events
-            canvas.addEventListener('touchstart', handleDragStart);
-            canvas.addEventListener('touchmove', handleDragMove);
+
+            // Touch events (non-passive so a drag doesn't scroll the page)
+            canvas.addEventListener('touchstart', handleDragStart, { passive: false });
+            canvas.addEventListener('touchmove', handleDragMove, { passive: false });
             canvas.addEventListener('touchend', handleDragEnd);
+            canvas.addEventListener('touchcancel', handleDragEnd);
+        }
+
+        // Image pixels per screen pixel, so handles stay the same size on any design
+        function canvasScale(canvas) {
+            const width = canvas.getBoundingClientRect().width;
+            return width ? canvas.width / width : 1;
         }
 
         function getCanvasCoordinates(e) {
@@ -989,7 +1767,7 @@
             const rect = canvas.getBoundingClientRect();
             const scaleX = canvas.width / rect.width;
             const scaleY = canvas.height / rect.height;
-            
+
             let clientX, clientY;
             if (e.touches && e.touches.length > 0) {
                 clientX = e.touches[0].clientX;
@@ -998,48 +1776,59 @@
                 clientX = e.clientX;
                 clientY = e.clientY;
             }
-            
+
             return {
                 x: (clientX - rect.left) * scaleX,
                 y: (clientY - rect.top) * scaleY
             };
         }
 
-        function isNearText(mouseX, mouseY, textX, textY, threshold = 30) {
-            const dx = mouseX - textX;
-            const dy = mouseY - textY;
-            return Math.sqrt(dx * dx + dy * dy) < threshold;
+        // Grab a text by its crosshair or anywhere on the text itself
+        function hitTextTarget(pos) {
+            const k = canvasScale(document.getElementById('previewCanvas'));
+            const coords = editorText().coords;
+
+            for (const key of ['date', 'time']) {
+                if (Math.hypot(pos.x - coords[key + 'X'], pos.y - coords[key + 'Y']) < 30 * k) return key;
+            }
+
+            const pad = 10 * k;
+            for (const key of ['date', 'time']) {
+                const box = dragState.boxes[key];
+                if (box && pos.x >= box.x0 - pad && pos.x <= box.x1 + pad &&
+                    pos.y >= box.y0 - pad && pos.y <= box.y1 + pad) return key;
+            }
+            return null;
         }
 
         function handleDragStart(e) {
-            e.preventDefault();
-            const coords = configData.textCoordinates;
+            if (!editor || !dragState.canvasImage) return;
             const pos = getCanvasCoordinates(e);
-            
-            // Check if clicking near date or time text
-            if (isNearText(pos.x, pos.y, coords.dateX, coords.dateY)) {
-                dragState.isDragging = true;
-                dragState.dragTarget = 'date';
-            } else if (isNearText(pos.x, pos.y, coords.timeX, coords.timeY)) {
-                dragState.isDragging = true;
-                dragState.dragTarget = 'time';
-            }
+            const target = hitTextTarget(pos);
+            if (!target) return; // let the page scroll
+
+            e.preventDefault();
+            const coords = editorText().coords;
+            dragState.isDragging = true;
+            dragState.dragTarget = target;
+            // Keep the grab point under your finger instead of snapping the text to it
+            dragState.offset = {
+                x: pos.x - coords[target + 'X'],
+                y: pos.y - coords[target + 'Y']
+            };
         }
 
         function handleDragMove(e) {
-            if (!dragState.isDragging) return;
+            if (!dragState.isDragging || !editor) return;
             e.preventDefault();
-            
+
             const pos = getCanvasCoordinates(e);
-            
-            if (dragState.dragTarget === 'date') {
-                configData.textCoordinates.dateX = Math.round(pos.x);
-                configData.textCoordinates.dateY = Math.round(pos.y);
-            } else if (dragState.dragTarget === 'time') {
-                configData.textCoordinates.timeX = Math.round(pos.x);
-                configData.textCoordinates.timeY = Math.round(pos.y);
-            }
-            
+            const key = dragState.dragTarget;
+            const coords = editableText().coords;
+            coords[key + 'X'] = Math.round(pos.x - dragState.offset.x);
+            coords[key + 'Y'] = Math.round(pos.y - dragState.offset.y);
+
+            renderStatuses();
             updatePreview();
         }
 
@@ -1048,83 +1837,125 @@
             dragState.dragTarget = null;
         }
 
+        function measureTextBox(ctx, text, x, y, style) {
+            const metrics = ctx.measureText(text);
+            const pad = weightStroke(style) / 2;
+            return {
+                x0: x - (metrics.actualBoundingBoxLeft || 0) - pad,
+                x1: x + metrics.width + pad,
+                y0: y - (metrics.actualBoundingBoxAscent || style.size * 0.75) - pad,
+                y1: y + (metrics.actualBoundingBoxDescent || style.size * 0.25) + pad
+            };
+        }
+
+        function drawCrosshair(ctx, x, y, k) {
+            ctx.beginPath();
+            ctx.arc(x, y, 20 * k, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x - 10 * k, y);
+            ctx.lineTo(x + 10 * k, y);
+            ctx.moveTo(x, y - 10 * k);
+            ctx.lineTo(x, y + 10 * k);
+            ctx.stroke();
+        }
+
         function updatePreview() {
+            if (!editor || !dragState.canvasImage) return;
+
             const canvas = document.getElementById('previewCanvas');
             const ctx = canvas.getContext('2d');
-            const coords = configData.textCoordinates;
-
-            if (!dragState.canvasImage) return;
+            const { coords, style } = editorText();
+            const family = fontFamilyFor(editor.target, editor.fonts);
 
             // Use image's natural dimensions - DO NOT CHANGE
             canvas.width = dragState.canvasImage.naturalWidth;
             canvas.height = dragState.canvasImage.naturalHeight;
-
-            // Draw sample image at original size
             ctx.drawImage(dragState.canvasImage, 0, 0);
 
-            // Draw sample text with Fixga Medium
-            ctx.fillStyle = '#dcd7d6';
-            ctx.font = '20px "Fixga Medium", -apple-system, BlinkMacSystemFont, Arial, sans-serif';
-            ctx.textAlign = 'left';
-            
-            // Draw date
-            const dateText = 'Wednesday, 22 Oct 2025';
-            ctx.fillText(dateText, coords.dateX, coords.dateY);
-            
-            // Draw time
+            // Sample text, drawn exactly like the booking image
+            const dateText = formatDate(new Date());
             const timeText = '7:00 PM - 9:00 PM';
-            ctx.fillText(timeText, coords.timeX, coords.timeY);
+            drawText(ctx, dateText, coords.dateX, coords.dateY, style, family);
+            dragState.boxes.date = measureTextBox(ctx, dateText, coords.dateX, coords.dateY, style);
+            drawText(ctx, timeText, coords.timeX, coords.timeY, style, family);
+            dragState.boxes.time = measureTextBox(ctx, timeText, coords.timeX, coords.timeY, style);
 
-            // Draw crosshairs and drag handles
+            // Drag handles, sized for the screen rather than the image
+            const k = canvasScale(canvas);
             ctx.strokeStyle = '#ff00ff';
-            ctx.lineWidth = 2;
-            
-            // Date crosshair
-            ctx.beginPath();
-            ctx.arc(coords.dateX, coords.dateY, 20, 0, Math.PI * 2);
-            ctx.stroke();
-            
-            ctx.beginPath();
-            ctx.moveTo(coords.dateX - 10, coords.dateY);
-            ctx.lineTo(coords.dateX + 10, coords.dateY);
-            ctx.moveTo(coords.dateX, coords.dateY - 10);
-            ctx.lineTo(coords.dateX, coords.dateY + 10);
-            ctx.stroke();
-            
-            // Time crosshair
-            ctx.beginPath();
-            ctx.arc(coords.timeX, coords.timeY, 20, 0, Math.PI * 2);
-            ctx.stroke();
-            
-            ctx.beginPath();
-            ctx.moveTo(coords.timeX - 10, coords.timeY);
-            ctx.lineTo(coords.timeX + 10, coords.timeY);
-            ctx.moveTo(coords.timeX, coords.timeY - 10);
-            ctx.lineTo(coords.timeX, coords.timeY + 10);
-            ctx.stroke();
+            ctx.lineWidth = 2 * k;
+            drawCrosshair(ctx, coords.dateX, coords.dateY, k);
+            drawCrosshair(ctx, coords.timeX, coords.timeY, k);
 
-            // Update coordinate displays
-            document.getElementById('dateXValue').textContent = coords.dateX;
-            document.getElementById('dateYValue').textContent = coords.dateY;
-            document.getElementById('timeXValue').textContent = coords.timeX;
-            document.getElementById('timeYValue').textContent = coords.timeY;
+            updateCoordinateFields();
         }
 
         function resetCoordinates() {
-            // Reset to default coordinates
-            configData.textCoordinates = {
-                dateX: 193,
-                dateY: 635,
-                timeX: 191,
-                timeY: 680
-            };
+            // The selected facility's text position, size, weight and colour back to the defaults
+            // (its design and font stay)
+            if (!editor) return;
+            editor.texts[editor.target] = defaultTextProfile();
+            renderEditorControls();
             updatePreview();
         }
 
-        function saveCoordinates() {
-            const coords = configData.textCoordinates;
-            localStorage.setItem('textCoordinates', JSON.stringify(coords));
-            
+        async function saveCoordinates() {
+            if (!editor) return;
+            const button = document.getElementById('saveSettingsBtn');
+            button.disabled = true;
+
+            // Store uploaded files first, so nothing is half-saved if storage fails
+            try {
+                for (const [key, design] of Object.entries(editor.designs)) {
+                    if (design) await fileStore.set(`design:${key}`, design.record);
+                    else await fileStore.remove(`design:${key}`);
+                }
+                for (const [key, font] of Object.entries(editor.fonts)) {
+                    if (font) await fileStore.set(`font:${key}`, font.record);
+                    else await fileStore.remove(`font:${key}`);
+                    if (key === 'all') await fileStore.remove('font'); // key used by an older version
+                }
+            } catch (error) {
+                console.error('Could not save uploads:', error);
+                showSettingsMessage("Couldn't save your design or font on this device (storage is blocked or full).");
+                button.disabled = false;
+                return;
+            }
+
+            // Put the new designs, fonts and text settings into use
+            for (const [key, design] of Object.entries(editor.designs)) {
+                if (customDesigns[key]) URL.revokeObjectURL(customDesigns[key].url);
+                if (design) customDesigns[key] = { name: design.name, url: design.url };
+                else delete customDesigns[key];
+            }
+            for (const [key, font] of Object.entries(editor.fonts)) {
+                if (customFonts[key]) document.fonts.delete(customFonts[key].face);
+                if (font) customFonts[key] = { name: font.name, family: font.family, face: font.face };
+                else delete customFonts[key];
+            }
+            for (const [key, profile] of Object.entries(editor.texts)) {
+                if (profile) textProfiles[key] = copyTextProfile(profile);
+                else if (key !== 'all') delete textProfiles[key];
+            }
+            try {
+                saveTextProfiles();
+            } catch (error) {
+                console.error('Could not save text settings:', error);
+            }
+
+            editor = null;
+            goToHome();
+        }
+
+        function cancelCoordinates() {
+            // Leaving without saving throws away every change made on this page
+            if (editor) {
+                Object.keys(editor.designs).forEach(revokeDraftDesign);
+                Object.keys(editor.fonts).forEach(discardDraftFont);
+                editor = null;
+            }
             goToHome();
         }
 
@@ -1205,14 +2036,7 @@
         }
 
         function updateDateDisplay() {
-            // Format as "Monday, 02 Dec 2024"
-            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            const dayName = days[selectedDate.getDay()];
-            const day = String(selectedDate.getDate()).padStart(2, '0');
-            const month = months[selectedDate.getMonth()];
-            const year = selectedDate.getFullYear();
-            document.getElementById('selectedDate').textContent = `${dayName}, ${day} ${month} ${year}`;
+            document.getElementById('selectedDate').textContent = formatDate(selectedDate);
         }
 
         function updateTimeDisplay() {
@@ -1221,7 +2045,8 @@
 
         // Date Picker
         function openDatePicker() {
-            currentCalendarDate = new Date(selectedDate);
+            // Always the 1st, so changing months never overflows (Jan 31 + 1 month = Mar 3)
+            currentCalendarDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
             renderCalendar();
             document.getElementById('dateModal').classList.add('active');
         }
@@ -1274,12 +2099,12 @@
         }
 
         function previousMonth() {
-            currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+            currentCalendarDate = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() - 1, 1);
             renderCalendar();
         }
 
         function nextMonth() {
-            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+            currentCalendarDate = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() + 1, 1);
             renderCalendar();
         }
 
@@ -1324,48 +2149,45 @@
             generateBookingImage(true);
         }
 
+        let bookingRenderId = 0;
+
         function generateBookingImage(autoFullscreen = false) {
             const canvas = document.getElementById('resultCanvas');
             const ctx = canvas.getContext('2d');
+            const renderId = ++bookingRenderId;
+            const message = document.getElementById('resultMessage');
+            message.textContent = 'Your booking has been confirmed';
 
-            const img = new Image();
-            img.onload = function() {
+            // Wait for saved uploads, the design and the font, otherwise the text is drawn in Arial
+            uploadsReady
+                .then(() => Promise.all([loadImage(designSrc(currentFacility)), ensureDefaultFont()]))
+                .then(([img]) => {
+                // A newer booking was started (or you went back) while this one loaded
+                if (renderId !== bookingRenderId) return;
+
                 // Use image's natural dimensions - DO NOT CHANGE
                 canvas.width = img.naturalWidth;
                 canvas.height = img.naturalHeight;
 
-                // Draw template image at original size
+                // Draw the design at original size
                 ctx.drawImage(img, 0, 0);
 
-                // Get saved coordinates
-                const coords = configData.textCoordinates;
+                // Date and time with this facility's position, font, size, weight and colour
+                const key = facilityKey(currentFacility);
+                const { coords, style } = textProfileFor(key);
+                const family = fontFamilyFor(key);
+                drawText(ctx, formatDate(selectedDate), coords.dateX, coords.dateY, style, family);
+                drawText(ctx, selectedTime, coords.timeX, coords.timeY, style, family);
 
-                // Add text with Fixga Medium
-                ctx.fillStyle = '#dcd7d6';
-                ctx.font = '20px "Fixga Medium", -apple-system, BlinkMacSystemFont, Arial, sans-serif';
-                ctx.textAlign = 'left';
-                
-                // Format date as "Monday, 02 Dec 2024"
-                const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                const dayName = days[selectedDate.getDay()];
-                const day = String(selectedDate.getDate()).padStart(2, '0');
-                const month = months[selectedDate.getMonth()];
-                const year = selectedDate.getFullYear();
-                const dateStr = `${dayName}, ${day} ${month} ${year}`;
-                ctx.fillText(dateStr, coords.dateX, coords.dateY);
-                
-                // Draw time at configured position
-                ctx.fillText(selectedTime, coords.timeX, coords.timeY);
-                
                 // Show fullscreen automatically after image is fully rendered
-                if (autoFullscreen) {
-                    setTimeout(() => {
-                        viewFullscreen();
-                    }, 50);
+                if (autoFullscreen && document.getElementById('resultPage').classList.contains('active')) {
+                    viewFullscreen();
                 }
-            };
-            img.src = currentFacility.templateImage;
+            }).catch(error => {
+                if (renderId !== bookingRenderId) return;
+                console.error('Error generating booking image:', error);
+                message.textContent = `Couldn't load the image for ${currentFacility.name}`;
+            });
         }
 
         function downloadImage() {
