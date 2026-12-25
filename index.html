@@ -140,6 +140,100 @@
             object-fit: cover;
         }
 
+        /* Shown for a facility without a picture */
+        .facility-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.35), rgba(118, 75, 162, 0.35));
+            font-size: 36px;
+            font-weight: 600;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .time-fields {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .time-fields .settings-select {
+            color-scheme: dark;
+            min-width: 0;
+        }
+
+        .slot-choices {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .slot-choice {
+            background: rgba(102, 126, 234, 0.25);
+            border: 1px solid rgba(102, 126, 234, 0.6);
+            border-radius: 8px;
+            color: #ffffff;
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            padding: 8px 10px;
+        }
+
+        .slot-choice[aria-pressed="false"] {
+            background: none;
+            border-color: rgba(255, 255, 255, 0.15);
+            color: #888;
+            text-decoration: line-through;
+        }
+
+        .manage-row {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 12px 0;
+        }
+
+        .manage-row:first-child {
+            border-top: none;
+        }
+
+        .manage-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .manage-name {
+            flex: 1;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .manage-row.is-hidden .manage-name {
+            color: #888;
+        }
+
+        .manage-tag {
+            color: #b0b0b0;
+            font-size: 12px;
+            font-weight: 400;
+            margin-left: 6px;
+        }
+
+        .manage-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .manage-row .settings-button {
+            padding: 8px 12px;
+        }
+
         .facility-info {
             padding: 15px;
             flex: 1;
@@ -906,7 +1000,9 @@
         }
 
         /* Settings that can't be used yet (still loading) */
-        #coordinatesPage > [inert] {
+        #coordinatesPage > [inert],
+        #facilityPage > [inert],
+        #managePage > [inert] {
             opacity: 0.5;
         }
 
@@ -942,6 +1038,10 @@
                 grid-template-columns: 1fr;
             }
 
+            .time-fields {
+                grid-template-columns: 1fr 1fr;
+            }
+
             .action-buttons {
                 grid-template-columns: 1fr;
             }
@@ -964,7 +1064,10 @@
                 <div class="header-left">
                     <h1>Select Facility</h1>
                 </div>
-                <button class="coordinates-button" id="coordinatesBtn" onclick="openCoordinates()" title="Design &amp; text settings">⚙</button>
+                <div class="header-buttons">
+                    <button class="coordinates-button" onclick="goTo('manage')" title="Add or edit facilities" aria-label="Add or edit facilities">✎</button>
+                    <button class="coordinates-button" id="coordinatesBtn" onclick="openCoordinates()" title="Design &amp; text settings">⚙</button>
+                </div>
             </div>
             <input type="text" class="search-box" placeholder="Search keywords..." aria-label="Search facilities" id="searchBox">
             <div class="facilities-grid" id="facilitiesGrid"></div>
@@ -1016,6 +1119,91 @@
                 <button class="view-button" onclick="viewFullscreen()">View Full Screen</button>
                 <button class="download-button" onclick="downloadImage()">Download</button>
             </div>
+        </div>
+
+        <!-- Facilities Page: add, edit, reorder, hide -->
+        <div id="managePage" class="coordinates-page">
+            <div class="header">
+                <div class="header-left">
+                    <button class="back-button visible" onclick="goBack()" aria-label="Back">←</button>
+                    <h1>Facilities</h1>
+                </div>
+            </div>
+            <div class="settings-message" id="manageMessage" role="alert"></div>
+            <div>
+                <button class="settings-button full" onclick="goTo('facility')" style="margin-bottom:16px">+ Add facility</button>
+                <p class="settings-hint device-hint" style="margin-bottom:16px">This device can't send to GitHub, so changes here stay on this device only, until newer settings from your computer replace them. To keep them on every device, make them on your computer.</p>
+            </div>
+            <div class="settings-section" id="manageList"></div>
+            <div id="saveListBox">
+                <button class="save-coordinates-button" id="saveListBtn" onclick="saveList()">Save order and hidden</button>
+            </div>
+        </div>
+
+        <!-- Add / Edit Facility Page -->
+        <div id="facilityPage" class="coordinates-page">
+            <div class="header">
+                <div class="header-left">
+                    <button class="back-button visible" onclick="goBack()" aria-label="Back">←</button>
+                    <h1 id="facilityFormTitle">Add Facility</h1>
+                </div>
+            </div>
+
+            <div class="settings-message" id="facilityMessage" role="alert"></div>
+
+            <div class="settings-section">
+                <label class="settings-title" for="facilityNameInput" style="display:block">Name</label>
+                <input type="text" id="facilityNameInput" class="settings-select" maxlength="60" placeholder="e.g. Tennis Court 1" autocomplete="off">
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">Times</div>
+                <div class="time-fields">
+                    <label class="settings-label">Opens
+                        <input type="time" id="facilityOpens" class="settings-select" oninput="regenerateSlots()">
+                    </label>
+                    <label class="settings-label">Closes
+                        <input type="time" id="facilityCloses" class="settings-select" oninput="regenerateSlots()">
+                    </label>
+                    <label class="settings-label">Each booking
+                        <select id="facilityLength" class="settings-select" onchange="regenerateSlots()">
+                            <option value="30">30 minutes</option>
+                            <option value="45">45 minutes</option>
+                            <option value="60">1 hour</option>
+                            <option value="90">1½ hours</option>
+                            <option value="120">2 hours</option>
+                            <option value="180">3 hours</option>
+                            <option value="240">4 hours</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="settings-status" id="slotPreview" style="margin-bottom:0"></div>
+                <div class="slot-choices" id="slotChoices"></div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">Picture (optional)</div>
+                <div class="settings-status" id="facilityPictureStatus"></div>
+                <div class="settings-buttons">
+                    <label class="settings-button" for="facilityPictureInput">Upload picture</label>
+                    <button class="settings-button secondary" id="removePictureBtn" onclick="removeFacilityPicture()">Remove</button>
+                </div>
+                <input type="file" id="facilityPictureInput" class="visually-hidden" accept="image/*" onchange="handleFacilityFile(this, 'picture')">
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">Booking design</div>
+                <div class="settings-status" id="facilityDesignStatus"></div>
+                <label class="settings-button" for="facilityDesignInput">Upload design</label>
+                <input type="file" id="facilityDesignInput" class="visually-hidden" accept="image/*" onchange="handleFacilityFile(this, 'design')">
+                <p class="settings-hint" style="margin-top:10px">The image the date and time are written on. After saving, use ⚙ to move the text into place.</p>
+            </div>
+
+            <div>
+                <button class="save-coordinates-button" id="saveFacilityBtn" onclick="saveFacility()">Add facility</button>
+                <p class="settings-hint device-hint" style="margin-top:10px">This device can't send to GitHub, so what you save here stays on this device only, until newer settings from your computer replace it.</p>
+            </div>
+
         </div>
 
         <!-- Design & Text Settings Page -->
@@ -1141,7 +1329,10 @@
 
     <script>
         // Facilities Data - will be loaded from JSON
-        let facilitiesData = [];
+        let facilitiesData = []; // the ones shown in the list
+        let allFacilities = [];  // hidden ones too
+        let builtInFacilities = [];
+        let facilitiesLoadFailed = false;
         let configData = {
             sampleImage: '',
             textCoordinates: {
@@ -1171,6 +1362,10 @@
         let textProfiles = {};   // key -> { coords, style }   (always has 'all' once loaded)
         let customFonts = {};    // key -> { name, family, face, record }
         let customDesigns = {};  // key -> { name, url, record }
+        // Facilities added in the app, and changes to the ones in facilities.json (builtIn: true)
+        let customFacilities = []; // { id, name, timeSlots, builtIn? }
+        let customPictures = {};   // id -> { name, url, record }
+        let facilityList = { order: [], hidden: [] }; // facility ids
         // Resolves once the designs, fonts and text settings are loaded (from settings.json or this device)
         let uploadsReady = Promise.resolve();
 
@@ -1212,7 +1407,7 @@
         function designSrc(facility, draft) {
             const design = effectiveSetting(facilityKey(facility), draft, customDesigns);
             if (design) return design.url;
-            return facility ? facility.templateImage : configData.sampleImage;
+            return (facility && facility.templateImage) || configData.sampleImage;
         }
 
         function fontString(style, family) {
@@ -1319,7 +1514,8 @@
 
         // ---------- Uploaded designs and fonts (kept on this device in IndexedDB) ----------
         // Records look like { name, type, data: ArrayBuffer }.
-        // Keys: 'design:<key>' and 'font:<key>', where <key> is 'all' or a facility id.
+        // Keys: 'design:<key>' and 'font:<key>', where <key> is 'all' or a facility id,
+        // and 'picture:<id>' for list pictures changed in the app.
         const fileStore = {
             dbPromise: null,
 
@@ -1382,7 +1578,7 @@
         // Designs and fonts; the store also keeps the linked project folder
         function isFileKey(key) {
             key = String(key);
-            return key === 'font' || key.startsWith('design:') || key.startsWith('font:');
+            return key === 'font' || ['design:', 'font:', 'picture:'].some(prefix => key.startsWith(prefix));
         }
 
         let fontCounter = 0;
@@ -1411,6 +1607,8 @@
 
                 if (key.startsWith('design:')) {
                     customDesigns[key.slice('design:'.length)] = designFromRecord(record);
+                } else if (key.startsWith('picture:')) {
+                    customPictures[key.slice('picture:'.length)] = designFromRecord(record);
                 } else if (key.startsWith('font:') || key === 'font') {
                     // 'font' is from an older version and meant all facilities
                     if (key === 'font' && keys.includes('font:all')) continue;
@@ -1510,7 +1708,7 @@
 
         function bundleRecords(bundle) {
             const entries = [];
-            for (const [group, prefix] of [['designs', 'design:'], ['fonts', 'font:']]) {
+            for (const [group, prefix] of [['designs', 'design:'], ['fonts', 'font:'], ['pictures', 'picture:']]) {
                 for (const [key, file] of Object.entries(bundle[group] || {})) {
                     if (!file || typeof file.data !== 'string') continue;
                     entries.push([prefix + key, {
@@ -1530,6 +1728,8 @@
             if (!profiles.all) profiles.all = defaultTextProfile();
 
             textProfiles = profiles;
+            customFacilities = parseCustomFacilities(bundle.facilities);
+            facilityList = parseFacilityList(bundle.facilityList);
             await useFileRecords(entries);
             settingsBaseId = bundle.id;
 
@@ -1537,10 +1737,39 @@
             try {
                 await fileStore.replaceAll(entries);
                 saveTextProfiles();
+                saveCustomFacilities(customFacilities);
+                saveFacilityList(facilityList);
                 writeSettingsId(bundle.id);
             } catch (error) {
                 console.warn('Using settings.json, but could not save it on this device:', error);
             }
+        }
+
+        // Only well-formed facilities: their times end up in the page's HTML
+        function parseCustomFacilities(saved) {
+            const seen = new Set();
+            return (Array.isArray(saved) ? saved : []).filter(facility => {
+                const valid = facility && Number.isSafeInteger(facility.id) && !seen.has(facility.id) &&
+                    typeof facility.name === 'string' && facility.name.trim() &&
+                    Array.isArray(facility.timeSlots) && facility.timeSlots.length > 0 &&
+                    facility.timeSlots.every(slot => typeof slot === 'string' && parseTimeSlotRange(slot));
+                if (valid) seen.add(facility.id);
+                return valid;
+            }).map(({ id, name, timeSlots, builtIn }) =>
+                ({ id, name: name.trim(), timeSlots: [...timeSlots], ...(builtIn === true && { builtIn: true }) }));
+        }
+
+        function parseFacilityList(saved) {
+            const ids = list => [...new Set(Array.isArray(list) ? list.filter(Number.isSafeInteger) : [])];
+            return { order: ids(saved && saved.order), hidden: ids(saved && saved.hidden) };
+        }
+
+        function saveFacilityList(list) {
+            localStorage.setItem('facilityList', JSON.stringify(list));
+        }
+
+        function saveCustomFacilities(facilities) {
+            localStorage.setItem('customFacilities', JSON.stringify(facilities));
         }
 
         async function loadSettings(publishedPromise, facilitiesLoaded) {
@@ -1556,6 +1785,8 @@
                 }
             }
             textProfiles = loadTextProfiles();
+            customFacilities = parseCustomFacilities(readStorageJson('customFacilities'));
+            facilityList = parseFacilityList(readStorageJson('facilityList'));
             await loadUploadedFiles();
         }
 
@@ -1588,16 +1819,50 @@
                     configData.textCoordinates = { ...data.textCoordinates };
                 }
                 defaultCoordinates = { ...configData.textCoordinates };
-                facilitiesData = data.facilities || [];
-
-                renderFacilities();
+                builtInFacilities = data.facilities || [];
             } catch (error) {
                 console.error('Error loading facilities:', error);
+                facilitiesLoadFailed = true;
+            }
+            refreshFacilities();
+        }
+
+        // In the chosen order; ones without a place yet come last
+        function sortFacilities(facilities, order) {
+            const place = new Map(order.map((id, index) => [id, index]));
+            const at = facility => place.has(facility.id) ? place.get(facility.id) : order.length;
+            return [...facilities].sort((a, b) => at(a) - at(b));
+        }
+
+        // Rebuild the list from facilities.json and what was added or changed in the app
+        function refreshFacilities() {
+            const changes = new Map(customFacilities.map(facility => [facility.id, facility]));
+            const picture = id => customPictures[id] && customPictures[id].url;
+            const builtIn = builtInFacilities.map(facility => {
+                const change = changes.get(facility.id);
+                return change
+                    ? { ...facility, name: change.name, timeSlots: change.timeSlots, image: picture(facility.id) || facility.image, edited: true }
+                    : facility;
+            });
+            const builtInIds = new Set(builtInFacilities.map(facility => facility.id));
+            const added = customFacilities.filter(facility => !facility.builtIn && !builtInIds.has(facility.id))
+                .map(facility => ({ ...facility, custom: true, image: picture(facility.id) || '' }));
+
+            allFacilities = sortFacilities([...builtIn, ...added], facilityList.order);
+            facilitiesData = allFacilities.filter(facility => !facilityList.hidden.includes(facility.id));
+            showMatchingFacilities();
+        }
+
+        function showMatchingFacilities() {
+            if (!allFacilities.length && facilitiesLoadFailed) {
                 document.getElementById('facilitiesGrid').innerHTML = `
                     <p class="subtitle">Couldn't load facilities. If you opened index.html straight from
                     your files, run it from a web server instead (e.g. <code>python -m http.server</code>).</p>
                 `;
+                return;
             }
+            const searchTerm = document.getElementById('searchBox').value.trim().toLowerCase();
+            renderFacilities(facilitiesData.filter(facility => facility.name.toLowerCase().includes(searchTerm)));
         }
 
         // Initialize
@@ -1606,7 +1871,8 @@
             const published = fetchPublishedSettings();
             const facilitiesLoaded = loadFacilities();
             uploadsReady = loadSettings(published, facilitiesLoaded)
-                .catch(error => console.warn('Could not load settings:', error));
+                .catch(error => console.warn('Could not load settings:', error))
+                .then(refreshFacilities);
             await facilitiesLoaded;
             setDefaultDateTime();
 
@@ -1614,27 +1880,28 @@
             goToHome();
             
             // Search functionality
-            document.getElementById('searchBox').addEventListener('input', (e) => {
-                if (!facilitiesData.length) return; // keep the "couldn't load" message
-                const searchTerm = e.target.value.trim().toLowerCase();
-                const filtered = facilitiesData.filter(facility => 
-                    facility.name.toLowerCase().includes(searchTerm)
-                );
-                renderFacilities(filtered);
-            });
+            document.getElementById('searchBox').addEventListener('input', showMatchingFacilities);
+        }
+
+        function escapeHtml(text) {
+            return String(text).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
         }
 
         function renderFacilities(facilities = facilitiesData) {
             const grid = document.getElementById('facilitiesGrid');
             if (!facilities.length) {
-                grid.innerHTML = '<p class="subtitle">No facilities found. Try another word.</p>';
+                grid.innerHTML = '<p class="subtitle">' + (facilitiesData.length
+                    ? 'No facilities found. Try another word.'
+                    : 'No facilities to show. Press ✎ to add one or unhide one.') + '</p>';
                 return;
             }
             grid.innerHTML = facilities.map(facility => `
                 <div class="facility-card" role="button" tabindex="0" onclick="openFacilityDetail(${facility.id})">
-                    <img src="${facility.image}" alt="${facility.name}" class="facility-image">
+                    ${facility.image
+                        ? `<img src="${escapeHtml(facility.image)}" alt="" class="facility-image">`
+                        : `<div class="facility-image facility-placeholder" aria-hidden="true">${escapeHtml([...facility.name][0].toUpperCase())}</div>`}
                     <div class="facility-info">
-                        <div class="facility-name">${facility.name}</div>
+                        <div class="facility-name">${escapeHtml(facility.name)}</div>
                     </div>
                 </div>
             `).join('');
@@ -1703,13 +1970,19 @@
             }
         }
 
-        function showView({ view, overlay = null }) {
+        function showView({ view, overlay = null, target, editId, copyId }) {
             if (view !== 'settings') discardEditor();
+            if (view !== 'facility') discardFacilityForm();
+            if (view !== 'facility' && view !== 'manage') listDraft = null;
             document.getElementById('homePage').style.display = view === 'home' ? 'block' : 'none';
             document.getElementById('detailPage').classList.toggle('active', view === 'detail');
             document.getElementById('resultPage').classList.toggle('active', view === 'result');
             document.getElementById('coordinatesPage').classList.toggle('active', view === 'settings');
-            if (view === 'settings' && !editor) startEditor();
+            document.getElementById('facilityPage').classList.toggle('active', view === 'facility');
+            document.getElementById('managePage').classList.toggle('active', view === 'manage');
+            if (view === 'settings' && !editor) startEditor(target);
+            if (view === 'facility' && !facilityForm) startFacilityForm(editId, copyId);
+            if (view === 'manage') startManage();
             if (overlay === 'date') startCalendar();
             if (overlay === 'time') renderTimeSlots();
             showOverlay(overlay);
@@ -1743,7 +2016,10 @@
             if (!facility) return false;
             currentFacility = facility;
             document.getElementById('detailFacilityName').textContent = facility.name;
-            document.getElementById('detailHeaderImage').src = facility.image;
+            const picture = document.getElementById('detailHeaderImage');
+            picture.style.display = facility.image ? '' : 'none';
+            if (facility.image) picture.src = facility.image;
+            else picture.removeAttribute('src');
             setDefaultTime();
             return true;
         }
@@ -1775,9 +2051,9 @@
             document.querySelectorAll('#coordinatesPage > :not(.header)').forEach(section => { section.inert = loading; });
         }
 
-        function startEditor() {
+        function startEditor(facilityId) {
             const opened = editor = {
-                target: 'all',
+                target: allFacilities.some(f => f.id === facilityId) ? String(facilityId) : 'all',
                 designs: {}, // key -> { name, url, record } or null (removed)
                 fonts: {},   // key -> { name, family, face, record } or null (removed)
                 texts: {}    // key -> { coords, style } or null (removed: use the All facilities text)
@@ -1787,8 +2063,8 @@
             const select = document.getElementById('settingsTarget');
             select.innerHTML = '';
             select.add(new Option('All facilities', 'all'));
-            facilitiesData.forEach(facility => select.add(new Option(facility.name, String(facility.id))));
-            select.value = 'all';
+            allFacilities.forEach(facility => select.add(new Option(facility.name, String(facility.id))));
+            select.value = editor.target;
 
             showSettingsMessage('');
             updateSaveButton();
@@ -1804,7 +2080,7 @@
         }
 
         function editorFacility() {
-            return editor.target === 'all' ? null : facilitiesData.find(f => String(f.id) === editor.target);
+            return editor.target === 'all' ? null : allFacilities.find(f => String(f.id) === editor.target);
         }
 
         // The text settings the selected facility uses right now (maybe inherited from All facilities)
@@ -1850,7 +2126,7 @@
             // Mark facilities that have their own settings in the picker
             [...document.getElementById('settingsTarget').options].forEach(option => {
                 if (option.value === 'all') return;
-                const name = facilitiesData.find(f => String(f.id) === option.value).name;
+                const name = allFacilities.find(f => String(f.id) === option.value).name;
                 option.text = hasOwnSettings(option.value) ? `${name} (own settings)` : name;
             });
 
@@ -1866,6 +2142,7 @@
             const allDesign = ownSetting('all', editor.designs, customDesigns);
             if (ownDesign) setStatus('designStatus', 'Your design: ', ownDesign.name);
             else if (!isAll && allDesign) setStatus('designStatus', 'Using the All facilities design: ', allDesign.name);
+            else if (facility && facility.custom) setStatus('designStatus', '', 'Sample design. Upload one for this facility');
             else setStatus('designStatus', '', isAll ? 'Built-in templates' : 'Built-in template');
             document.getElementById('removeDesignBtn').disabled = !ownDesign;
 
@@ -2241,6 +2518,41 @@
             const button = document.getElementById('saveSettingsBtn');
             button.disabled = saveInProgress;
             button.textContent = !saveInProgress ? 'Save' : storing ? 'Saving…' : 'Sending to GitHub…';
+
+            const facilityButton = document.getElementById('saveFacilityBtn');
+            facilityButton.disabled = saveInProgress;
+            facilityButton.textContent = saveInProgress ? button.textContent
+                : facilityForm && facilityForm.id ? 'Save changes' : 'Add facility';
+
+            const listButton = document.getElementById('saveListBtn');
+            listButton.disabled = saveInProgress;
+            listButton.textContent = saveInProgress ? button.textContent : 'Save order and hidden';
+        }
+
+        // Runs store() (which returns an error message or ''), then sends everything to GitHub if this
+        // is the computer that can. Only one save runs at a time.
+        async function runSave(page, store) {
+            saveInProgress = storing = true;
+            updateSaveButton();
+            page.inert = true; // only while storing: Back works while it's sent to GitHub
+            try {
+                const problem = await store();
+                storing = false;
+                page.inert = false;
+                updateSaveButton();
+
+                if (problem) return { ok: false, message: problem };
+                // On this computer, Save also sends the settings to GitHub
+                if (canSendToGitHub()) return await sendToGitHub();
+                return { ok: true, message: 'Saved on this device.' };
+            } catch (error) {
+                console.error('Save failed:', error);
+                return { ok: false, message: 'Something went wrong while saving. Press Save to try again.' };
+            } finally {
+                saveInProgress = storing = false;
+                page.inert = false;
+                updateSaveButton();
+            }
         }
 
         // Save the page's changes on this device and put them into use.
@@ -2296,30 +2608,7 @@
         async function saveCoordinates() {
             if (!editor || saveInProgress) return;
             const changes = editor;
-            const page = document.getElementById('coordinatesPage');
-            let result;
-
-            saveInProgress = storing = true;
-            updateSaveButton();
-            page.inert = true; // only while storing: you can keep working while it's sent to GitHub
-            try {
-                const problem = await storeEditorChanges(changes);
-                storing = false;
-                page.inert = false;
-                updateSaveButton();
-
-                if (problem) result = { ok: false, message: problem };
-                // On this computer, Save also sends the settings to GitHub
-                else if (canSendToGitHub()) result = await sendToGitHub();
-                else result = { ok: true, message: 'Saved on this device.' };
-            } catch (error) {
-                console.error('Save failed:', error);
-                result = { ok: false, message: "Something went wrong while saving. Press Save to try again." };
-            } finally {
-                saveInProgress = storing = false;
-                page.inert = false;
-                updateSaveButton();
-            }
+            const result = await runSave(document.getElementById('coordinatesPage'), () => storeEditorChanges(changes));
 
             // You may have left the page (or opened it again) in the meantime
             const stillHere = editor === changes;
@@ -2355,6 +2644,11 @@
                 return out;
             };
             const content = { texts: textProfiles, designs: files(customDesigns), fonts: files(customFonts) };
+            if (customFacilities.length) {
+                content.facilities = customFacilities;
+                content.pictures = files(customPictures);
+            }
+            if (facilityList.order.length || facilityList.hidden.length) content.facilityList = facilityList;
             let id;
             try {
                 const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(content)));
@@ -2363,6 +2657,533 @@
                 id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; // no crypto on plain http
             }
             return { app: SETTINGS_APP, version: 1, id, ...content };
+        }
+
+        // ---------- Facilities pages (✎) ----------
+        // Changes made here are kept with the settings, so they reach every device the same way.
+        // null, or { id, picture, design, slots }: id is null for a new facility; picture and design
+        // are undefined (not changed), null (removed) or { name, url, record }; slots are
+        // { text, on } (a slot can be turned off, e.g. for a lunch break).
+        let facilityForm = null;
+
+        function startFacilityForm(editId = null, copyId = null) {
+            discardFacilityForm();
+            const form = facilityForm = { id: null, picture: undefined, design: undefined, slots: [] };
+
+            showFacilityMessage('');
+            showDeviceHints();
+            fillFacilityForm(form, null);
+
+            // Wait for the saved facilities, or saving one would drop the others
+            setSectionsBusy('facilityPage', true);
+            uploadsReady.then(async () => {
+                if (facilityForm !== form) return;
+                const edited = allFacilities.find(f => f.id === editId);
+                const copied = allFacilities.find(f => f.id === copyId);
+                if (edited) form.id = edited.id;
+                fillFacilityForm(form, edited || copied);
+                if (copied && !edited) {
+                    document.getElementById('facilityNameInput').value = copyName(copied.name);
+                    const files = await Promise.all([
+                        copyFile(customPictures[copied.id], copied.image),
+                        copyFile(customDesigns[copied.id], customDesigns.all ? '' : copied.templateImage)
+                    ]);
+                    if (facilityForm !== form) return;
+                    [form.picture, form.design] = files;
+                    renderFacilityFiles();
+                }
+                setSectionsBusy('facilityPage', false);
+            });
+        }
+
+        // "Badminton Court 2" -> "Badminton Court 3", or the next number that's free
+        function copyName(name) {
+            const match = /^(.*?)\s*(\d+)$/.exec(name);
+            const base = match ? match[1] : name;
+            let number = match ? Number(match[2]) + 1 : 2;
+            while (allFacilities.some(f => f.name.toLowerCase() === `${base} ${number}`.toLowerCase())) number++;
+            return `${base} ${number}`.trim();
+        }
+
+        // A separate copy of an uploaded or built-in image; undefined if there isn't one
+        async function copyFile(saved, src) {
+            if (saved) return designFromRecord(saved.record);
+            if (!src) return undefined;
+            try {
+                const response = await fetch(src);
+                if (!response.ok) return undefined;
+                const blob = await response.blob();
+                return designFromRecord({ name: src.split('/').pop(), type: blob.type, data: await blob.arrayBuffer() });
+            } catch (error) {
+                return undefined;
+            }
+        }
+
+        function fillFacilityForm(form, facility) {
+            const saved = facility ? facility.timeSlots || [] : [];
+            const times = saved.map(parseTimeSlotRange).filter(Boolean);
+            const first = times[0] || { start: 9 * 60, end: 11 * 60 };
+            const closes = times.length ? times[times.length - 1].end : 23 * 60;
+
+            document.getElementById('facilityFormTitle').textContent = form.id ? 'Edit Facility' : 'Add Facility';
+            document.getElementById('facilityNameInput').value = facility ? facility.name : '';
+            document.getElementById('facilityOpens').value = toTimeInput(first.start);
+            document.getElementById('facilityCloses').value = toTimeInput(closes);
+            document.getElementById('facilityLength').value = String((first.end - first.start + 24 * 60) % (24 * 60));
+
+            regenerateSlots();
+            if (saved.length) {
+                const all = form.slots.map(slot => slot.text);
+                // Slots that don't follow a regular pattern are kept as they are
+                form.slots = saved.every(text => all.includes(text))
+                    ? all.map(text => ({ text, on: saved.includes(text) }))
+                    : saved.map(text => ({ text, on: true }));
+                renderSlots();
+            }
+            updateSaveButton();
+            renderFacilityFiles();
+        }
+
+        function discardFacilityForm() {
+            if (facilityForm && !storing) {
+                for (const file of [facilityForm.picture, facilityForm.design]) {
+                    if (file) URL.revokeObjectURL(file.url);
+                }
+            }
+            facilityForm = null;
+        }
+
+        function setSectionsBusy(pageId, busy) {
+            document.querySelectorAll(`#${pageId} > :not(.header)`).forEach(section => { section.inert = busy; });
+        }
+
+        function showDeviceHints() {
+            document.querySelectorAll('.device-hint').forEach(hint => { hint.style.display = canSendToGitHub() ? 'none' : ''; });
+        }
+
+        function showPageMessage(id, text) {
+            const box = document.getElementById(id);
+            box.textContent = text;
+            box.classList.toggle('visible', Boolean(text));
+            if (text) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function showFacilityMessage(text) {
+            showPageMessage('facilityMessage', text);
+        }
+
+        // Minutes since midnight <-> "09:00" (time boxes) and "9:00 AM" (time slots)
+        function toTimeInput(minutes) {
+            const time = minutes % (24 * 60);
+            return `${String(Math.floor(time / 60)).padStart(2, '0')}:${String(time % 60).padStart(2, '0')}`;
+        }
+
+        function fromTimeInput(value) {
+            const match = /^(\d{2}):(\d{2})/.exec(value);
+            return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+        }
+
+        function toSlotTime(minutes) {
+            const time = minutes % (24 * 60);
+            const hours = Math.floor(time / 60);
+            return `${hours % 12 || 12}:${String(time % 60).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
+        }
+
+        // The time slots for the times filled in, or { error }
+        function formTimeSlots() {
+            const opens = fromTimeInput(document.getElementById('facilityOpens').value);
+            // Closing at 12:00 AM means the end of the day
+            const closes = fromTimeInput(document.getElementById('facilityCloses').value) || 24 * 60;
+            const length = Number(document.getElementById('facilityLength').value);
+            if (opens === null || !document.getElementById('facilityCloses').value) return { error: 'Fill in the opening and closing times.' };
+            if (closes <= opens) return { error: 'The closing time has to be after the opening time.' };
+            if (!length) return { error: 'Choose how long each booking is.' };
+
+            const slots = [];
+            for (let start = opens; start + length <= closes; start += length) {
+                slots.push(`${toSlotTime(start)} - ${toSlotTime(start + length)}`);
+            }
+            if (!slots.length) return { error: 'The opening hours are shorter than one booking.' };
+            return { slots, unused: (closes - opens) % length };
+        }
+
+        // The times were changed: start again with every slot turned on
+        function regenerateSlots() {
+            if (!facilityForm) return;
+            const { error, slots = [], unused } = formTimeSlots();
+            facilityForm.slots = slots.map(text => ({ text, on: true }));
+            facilityForm.slotNote = error ||
+                (unused ? `The last ${unused} minutes before closing aren't enough for a booking.` : '');
+            renderSlots();
+        }
+
+        function renderSlots() {
+            const { slots, slotNote } = facilityForm;
+            const on = slots.filter(slot => slot.on).length;
+            document.getElementById('slotPreview').textContent = [
+                slots.length ? `${on} time slot${on === 1 ? '' : 's'}. Tap one to turn it off or on.` : '', slotNote
+            ].filter(Boolean).join(' ');
+
+            const box = document.getElementById('slotChoices');
+            box.innerHTML = '';
+            slots.forEach(slot => {
+                const button = document.createElement('button');
+                button.className = 'slot-choice';
+                button.textContent = slot.text;
+                button.setAttribute('aria-pressed', String(slot.on));
+                button.onclick = () => {
+                    slot.on = !slot.on;
+                    button.setAttribute('aria-pressed', String(slot.on));
+                    const count = slots.filter(other => other.on).length;
+                    document.getElementById('slotPreview').textContent =
+                        `${count} time slot${count === 1 ? '' : 's'}. Tap one to turn it off or on.`;
+                };
+                box.append(button);
+            });
+        }
+
+        // The picture or design the facility will have after saving
+        function formFile(kind) {
+            const draft = facilityForm[kind];
+            if (draft !== undefined) return draft;
+            const saved = kind === 'picture' ? customPictures : customDesigns;
+            return (facilityForm.id && saved[facilityForm.id]) || null;
+        }
+
+        function renderFacilityFiles() {
+            if (!facilityForm) return;
+            const picture = formFile('picture');
+            const design = formFile('design');
+            const builtIn = builtInFacilities.find(f => f.id === facilityForm.id);
+            if (!picture && builtIn) setStatus('facilityPictureStatus', '', 'Built-in picture');
+            else if (picture) setStatus('facilityPictureStatus', 'Your picture: ', picture.name);
+            else setStatus('facilityPictureStatus', 'Shown in the list. Without one, the first letter is used.');
+            document.getElementById('removePictureBtn').disabled = !picture;
+
+            if (design) setStatus('facilityDesignStatus', 'Your design: ', design.name);
+            else if (customDesigns.all) setStatus('facilityDesignStatus', 'Using the All facilities design: ', customDesigns.all.name);
+            else if (builtIn) setStatus('facilityDesignStatus', '', 'Built-in template');
+            else setStatus('facilityDesignStatus', 'No design yet. This facility needs one.');
+        }
+
+        // List pictures are shown small, so don't store (and send) a full size photo
+        async function shrinkPicture(img, name) {
+            const scale = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#2a2a2a'; // behind transparent pictures: the card's colour
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+            if (!blob) throw new Error('Could not shrink the picture');
+            return { name, type: 'image/jpeg', data: await blob.arrayBuffer() };
+        }
+
+        async function handleFacilityFile(input, kind) {
+            const file = input.files[0];
+            input.value = '';
+            const form = facilityForm;
+            if (!file || !form) return;
+
+            const url = URL.createObjectURL(file);
+            try {
+                const img = await loadImage(url); // make sure the browser can actually open it
+                const record = kind === 'picture'
+                    ? await shrinkPicture(img, file.name)
+                    : { name: file.name, type: file.type || 'image/png', data: await file.arrayBuffer() };
+                if (facilityForm !== form) return;
+                if (form[kind]) URL.revokeObjectURL(form[kind].url);
+                form[kind] = designFromRecord(record);
+                showFacilityMessage('');
+                renderFacilityFiles();
+            } catch (error) {
+                console.error('Upload failed:', error);
+                if (facilityForm === form) showFacilityMessage(`"${file.name}" isn't an image this browser can open. Try a PNG or JPG.`);
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        function removeFacilityPicture() {
+            if (!facilityForm) return;
+            if (facilityForm.picture) URL.revokeObjectURL(facilityForm.picture.url);
+            facilityForm.picture = null;
+            renderFacilityFiles();
+        }
+
+        function newFacilityId() {
+            let id = Math.floor(Date.now() / 1000);
+            while (allFacilities.some(facility => facility.id === id)) id++;
+            return id;
+        }
+
+        // A changed or deleted facility: don't let Forward reopen the old one
+        function forgetOpenBooking(id) {
+            if (!currentFacility || currentFacility.id !== id) return;
+            currentFacility = null;
+            document.getElementById('resultPage').classList.remove('ready');
+        }
+
+        // Puts the facility on this device and in the list. Returns an error message, or ''.
+        async function storeFacility(facility, picture, design) {
+            const facilities = customFacilities.some(f => f.id === facility.id)
+                ? customFacilities.map(f => f.id === facility.id ? facility : f)
+                : [...customFacilities, facility];
+            try {
+                if (picture) await fileStore.set(`picture:${facility.id}`, picture.record);
+                if (picture === null) await fileStore.remove(`picture:${facility.id}`);
+                if (design) await fileStore.set(`design:${facility.id}`, design.record);
+                saveCustomFacilities(facilities);
+            } catch (error) {
+                console.error('Could not save the facility:', error);
+                return "Couldn't save the facility on this device (storage is blocked or full).";
+            }
+
+            for (const [saved, file] of [[customPictures, picture], [customDesigns, design]]) {
+                if (file === undefined) continue;
+                if (saved[facility.id]) URL.revokeObjectURL(saved[facility.id].url);
+                if (file) saved[facility.id] = file;
+                else delete saved[facility.id];
+            }
+            customFacilities = facilities;
+            forgetOpenBooking(facility.id);
+            refreshFacilities();
+            return '';
+        }
+
+        async function saveFacility() {
+            if (!facilityForm || saveInProgress) return;
+            const form = facilityForm;
+            const name = document.getElementById('facilityNameInput').value.trim();
+            const slots = form.slots.filter(slot => slot.on).map(slot => slot.text);
+            const builtIn = builtInFacilities.some(f => f.id === form.id);
+
+            if (!name) return showFacilityMessage('Give the facility a name.');
+            if (allFacilities.some(f => f.id !== form.id && f.name.toLowerCase() === name.toLowerCase())) {
+                return showFacilityMessage(`There's already a facility called "${name}". Use another name.`);
+            }
+            if (!slots.length) return showFacilityMessage(form.slotNote || 'Turn on at least one time slot.');
+            if (!builtIn && !formFile('design') && !customDesigns.all) {
+                return showFacilityMessage('Upload a booking design: the image the date and time are written on.');
+            }
+
+            const isNew = !form.id;
+            const facility = { id: form.id || newFacilityId(), name, timeSlots: slots, ...(builtIn && { builtIn: true }) };
+            showFacilityMessage('');
+            setSectionsBusy('facilityPage', true);
+            const result = await runSave(document.getElementById('facilityPage'), async () => {
+                const problem = await storeFacility(facility, form.picture, form.design);
+                if (!problem) {
+                    // Stored now, so pressing Save again changes this facility instead of adding another
+                    form.id = facility.id;
+                    form.picture = form.design = undefined;
+                }
+                return problem;
+            });
+
+            const stillHere = facilityForm === form;
+            if (stillHere) setSectionsBusy('facilityPage', false);
+            if (!result.ok) {
+                if (!stillHere) return showToast(result.message, true);
+                renderFacilityFiles();
+                return showFacilityMessage(result.message);
+            }
+            showToast(`${name} ${isNew ? 'added' : 'updated'}. ${result.message}`);
+            if (stillHere) goBack();
+        }
+
+        // ---- The list of facilities ----
+        // Order and hidden changes that aren't saved yet: { order, hidden }, or null
+        let listDraft = null;
+
+        function startManage() {
+            showPageMessage('manageMessage', '');
+            showDeviceHints();
+            renderManageList();
+            setSectionsBusy('managePage', true);
+            uploadsReady.then(() => {
+                if (currentState().view !== 'manage') return;
+                renderManageList();
+                setSectionsBusy('managePage', false);
+            });
+        }
+
+        function editableList() {
+            if (!listDraft) listDraft = { order: allFacilities.map(f => f.id), hidden: [...facilityList.hidden] };
+            return listDraft;
+        }
+
+        function moveFacility(id, step) {
+            const { order } = editableList();
+            allFacilities.forEach(f => { if (!order.includes(f.id)) order.push(f.id); }); // added since
+            const from = order.indexOf(id);
+            const to = from + step;
+            if (to < 0 || to >= order.length) return;
+            [order[from], order[to]] = [order[to], order[from]];
+            renderManageList(id, step < 0 ? 'up' : 'down');
+        }
+
+        function toggleHidden(id) {
+            const list = editableList();
+            list.hidden = list.hidden.includes(id) ? list.hidden.filter(other => other !== id) : [...list.hidden, id];
+            renderManageList(id, 'hide');
+        }
+
+        // focusId and focusAction: the button to put the keyboard back on after redrawing
+        function renderManageList(focusId, focusAction) {
+            const { order, hidden } = listDraft || facilityList;
+            const facilities = sortFacilities(allFacilities, order);
+            const box = document.getElementById('manageList');
+            box.innerHTML = '';
+            document.getElementById('saveListBox').style.display = listDraft ? '' : 'none';
+            if (!facilities.length) box.textContent = "Couldn't load facilities.";
+
+            facilities.forEach((facility, index) => {
+                const { id, name } = facility;
+                const isHidden = hidden.includes(id);
+                const row = document.createElement('div');
+                row.className = `manage-row${isHidden ? ' is-hidden' : ''}`;
+
+                const addButton = (parent, action, text, label, onclick) => {
+                    const button = document.createElement('button');
+                    button.className = 'settings-button secondary';
+                    button.textContent = text;
+                    button.setAttribute('aria-label', `${label} ${name}`);
+                    button.onclick = () => { if (!saveInProgress) onclick(button); };
+                    parent.append(button);
+                    if (id === focusId && action === focusAction) setTimeout(() => button.focus());
+                    return button;
+                };
+
+                const top = document.createElement('div');
+                top.className = 'manage-top';
+                const title = document.createElement('span');
+                title.className = 'manage-name';
+                title.textContent = name;
+                const tags = [isHidden && 'Hidden', facility.custom && 'Added', facility.edited && 'Edited'].filter(Boolean);
+                if (tags.length) {
+                    const tag = document.createElement('span');
+                    tag.className = 'manage-tag';
+                    tag.textContent = tags.join(' · ');
+                    title.append(tag);
+                }
+                top.append(title);
+                addButton(top, 'up', '↑', 'Move up', () => moveFacility(id, -1)).disabled = index === 0;
+                addButton(top, 'down', '↓', 'Move down', () => moveFacility(id, 1)).disabled = index === facilities.length - 1;
+
+                const buttons = document.createElement('div');
+                buttons.className = 'manage-buttons';
+                addButton(buttons, 'edit', 'Edit', 'Edit', () => goTo('facility', { editId: id }));
+                addButton(buttons, 'text', 'Design & text', 'Design and text of', () => goTo('settings', { target: id }));
+                addButton(buttons, 'copy', 'Duplicate', 'Duplicate', () => goTo('facility', { copyId: id }));
+                addButton(buttons, 'hide', isHidden ? 'Show' : 'Hide', isHidden ? 'Show' : 'Hide', () => toggleHidden(id));
+                if (facility.custom) {
+                    addButton(buttons, 'remove', 'Delete', 'Delete', button =>
+                        pressTwice(button, 'Really delete?', () => removeFacility(facility)));
+                } else if (facility.edited) {
+                    addButton(buttons, 'remove', 'Undo edits', 'Undo edits to', button =>
+                        pressTwice(button, 'Really undo?', () => removeFacility(facility)));
+                }
+                row.append(top, buttons);
+                box.append(row);
+            });
+        }
+
+        // Can't be taken back, so it takes two presses
+        function pressTwice(button, question, action) {
+            if (button.dataset.sure) return action();
+            const { textContent, ariaLabel } = button;
+            button.dataset.sure = 'yes';
+            button.textContent = question;
+            button.setAttribute('aria-label', question);
+            setTimeout(() => {
+                delete button.dataset.sure;
+                button.textContent = textContent;
+                button.setAttribute('aria-label', ariaLabel);
+            }, 4000);
+        }
+
+        // Runs a change on the Facilities page and shows how it went
+        async function saveFromManage(doneText, store) {
+            setSectionsBusy('managePage', true);
+            const result = await runSave(document.getElementById('managePage'), store);
+            const here = currentState().view === 'manage';
+            if (here) {
+                renderManageList();
+                setSectionsBusy('managePage', false);
+            }
+            if (result.ok) showToast(`${doneText} ${result.message}`);
+            else if (here) showPageMessage('manageMessage', result.message);
+            else showToast(result.message, true);
+        }
+
+        function saveList() {
+            if (!listDraft || saveInProgress) return;
+            if (facilitiesLoadFailed) {
+                // The order would be saved without the facilities that didn't load
+                return showPageMessage('manageMessage', "facilities.json couldn't be loaded, so the list can't be saved. Reload the page and try again.");
+            }
+            const list = parseFacilityList(listDraft);
+            showPageMessage('manageMessage', '');
+            saveFromManage('List updated.', async () => {
+                try {
+                    saveFacilityList(list);
+                } catch (error) {
+                    console.error('Could not save the list:', error);
+                    return "Couldn't save the list on this device (storage is blocked or full).";
+                }
+                facilityList = list;
+                listDraft = null;
+                refreshFacilities();
+                return '';
+            });
+        }
+
+        // Deletes a facility added in the app with everything set for it, or puts a built-in one's
+        // name, times and picture back (its design, font and text stay: those are on the ⚙ page)
+        function removeFacility({ id, name, custom }) {
+            showPageMessage('manageMessage', '');
+            saveFromManage(custom ? `${name} deleted.` : 'Edits undone.', async () => {
+                const facilities = customFacilities.filter(facility => facility.id !== id);
+                const list = {
+                    order: facilityList.order.filter(other => !custom || other !== id),
+                    hidden: facilityList.hidden.filter(other => !custom || other !== id)
+                };
+                try {
+                    saveCustomFacilities(facilities);
+                    saveFacilityList(list);
+                    await fileStore.remove(`picture:${id}`);
+                    if (custom) {
+                        await fileStore.remove(`design:${id}`);
+                        await fileStore.remove(`font:${id}`);
+                        delete textProfiles[id];
+                        saveTextProfiles();
+                    }
+                } catch (error) {
+                    console.error('Could not remove the facility:', error);
+                    return "Couldn't finish that on this device (storage is blocked). Reload the page and try again.";
+                }
+
+                for (const saved of custom ? [customPictures, customDesigns] : [customPictures]) {
+                    if (saved[id]) URL.revokeObjectURL(saved[id].url);
+                    delete saved[id];
+                }
+                if (custom) {
+                    if (customFonts[id] && customFonts[id].face) document.fonts.delete(customFonts[id].face);
+                    delete customFonts[id];
+                }
+                customFacilities = facilities;
+                facilityList = list;
+                if (listDraft && custom) {
+                    listDraft.order = listDraft.order.filter(other => other !== id);
+                    listDraft.hidden = listDraft.hidden.filter(other => other !== id);
+                }
+                forgetOpenBooking(id);
+                refreshFacilities();
+                return '';
+            });
         }
 
         // ---------- Sending settings to GitHub ----------
