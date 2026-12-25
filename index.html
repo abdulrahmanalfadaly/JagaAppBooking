@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Facility Booking</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         /* Fixga Medium Font */
         @font-face {
@@ -372,6 +369,26 @@
             background: rgba(10, 10, 15, 0.3);
         }
 
+        .time-slot.disabled {
+            color: #666;
+            cursor: not-allowed;
+            opacity: 0.4;
+        }
+
+        .time-slot.disabled:hover {
+            background: rgba(10, 10, 15, 0.6);
+            border-color: rgba(102, 126, 234, 0.15);
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Show where you are when using the keyboard */
+        button:focus-visible,
+        [role="button"]:focus-visible {
+            outline: 2px solid #8ea2ff;
+            outline-offset: 2px;
+        }
+
         .calendar-day.disabled:hover {
             background: rgba(10, 10, 15, 0.3);
             border-color: rgba(102, 126, 234, 0.1);
@@ -420,6 +437,12 @@
         .result-page {
             display: none;
             text-align: center;
+        }
+
+        /* Nothing to look at or download until the booking image is drawn */
+        .result-page:not(.ready) .result-image-container,
+        .result-page:not(.ready) .action-buttons {
+            display: none;
         }
 
         .result-page.active {
@@ -877,6 +900,16 @@
             transform: translate(-50%, 0);
         }
 
+        .toast.error {
+            border-color: rgba(255, 75, 75, 0.4);
+            color: #ff8b8b;
+        }
+
+        /* Settings that can't be used yet (still loading) */
+        #coordinatesPage > [inert] {
+            opacity: 0.5;
+        }
+
         .settings-status:empty {
             display: none;
         }
@@ -933,7 +966,7 @@
                 </div>
                 <button class="coordinates-button" id="coordinatesBtn" onclick="openCoordinates()" title="Design &amp; text settings">⚙</button>
             </div>
-            <input type="text" class="search-box" placeholder="Search keywords..." id="searchBox">
+            <input type="text" class="search-box" placeholder="Search keywords..." aria-label="Search facilities" id="searchBox">
             <div class="facilities-grid" id="facilitiesGrid"></div>
         </div>
 
@@ -941,14 +974,14 @@
         <div id="detailPage" class="detail-page">
             <div class="header">
                 <div class="header-left">
-                    <button class="back-button visible" onclick="goToHome()">←</button>
+                    <button class="back-button visible" onclick="goToHome()" aria-label="Back">←</button>
                     <h1 id="detailTitle">Facility Details</h1>
                 </div>
             </div>
             <img id="detailHeaderImage" class="facility-header-image" src="" alt="Facility">
             <h2 class="facility-title" id="detailFacilityName"></h2>
             
-            <div class="booking-field" onclick="openDatePicker()">
+            <div class="booking-field" role="button" tabindex="0" onclick="openDatePicker()">
                 <div>
                     <label>Date</label>
                     <div class="booking-field-value" id="selectedDate"></div>
@@ -956,7 +989,7 @@
                 <span class="field-icon">›</span>
             </div>
 
-            <div class="booking-field" onclick="openTimePicker()">
+            <div class="booking-field" role="button" tabindex="0" onclick="openTimePicker()">
                 <div>
                     <label>Time</label>
                     <div class="booking-field-value" id="selectedTime"></div>
@@ -971,11 +1004,11 @@
         <div id="resultPage" class="result-page">
             <div class="header">
                 <div class="header-left">
-                    <button class="back-button visible" onclick="goToHome()">←</button>
-                    <h1>Booking Confirmed</h1>
+                    <button class="back-button visible" onclick="goToHome()" aria-label="Back">←</button>
+                    <h1 id="resultTitle">Booking Confirmed</h1>
                 </div>
             </div>
-            <p class="success-message" id="resultMessage">Your booking has been confirmed</p>
+            <p class="success-message" id="resultMessage" role="status">Your booking has been confirmed</p>
             <div class="result-image-container">
                 <canvas id="resultCanvas"></canvas>
             </div>
@@ -989,7 +1022,7 @@
         <div id="coordinatesPage" class="coordinates-page">
             <div class="header">
                 <div class="header-left">
-                    <button class="back-button visible" onclick="cancelCoordinates()">←</button>
+                    <button class="back-button visible" onclick="goBack()" aria-label="Back">←</button>
                     <h1>Design &amp; Text</h1>
                 </div>
             </div>
@@ -1073,22 +1106,22 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <!-- Fullscreen Overlay -->
-    <div id="fullscreenOverlay" class="fullscreen-overlay" onclick="closeFullscreen()">
+    <div id="fullscreenOverlay" class="fullscreen-overlay" role="dialog" aria-label="Booking image" tabindex="-1" onclick="closeOverlay()">
         <img id="fullscreenImage" src="" alt="Booking Confirmation">
     </div>
 
     <!-- Date Picker Modal -->
-    <div id="dateModal" class="modal">
+    <div id="dateModal" class="modal" role="dialog" aria-label="Select Date">
         <div class="modal-content">
             <div class="modal-header">
                 <h3>Select Date</h3>
-                <button class="close-modal" onclick="closeDatePicker()">×</button>
+                <button class="close-modal" onclick="closeOverlay()" aria-label="Close">×</button>
             </div>
             <div class="calendar">
                 <div class="calendar-header">
-                    <button class="calendar-nav" onclick="previousMonth()">‹</button>
+                    <button class="calendar-nav" onclick="previousMonth()" aria-label="Previous month">‹</button>
                     <span id="calendarMonth"></span>
-                    <button class="calendar-nav" onclick="nextMonth()">›</button>
+                    <button class="calendar-nav" onclick="nextMonth()" aria-label="Next month">›</button>
                 </div>
                 <div class="calendar-grid" id="calendarGrid"></div>
             </div>
@@ -1096,11 +1129,11 @@
     </div>
 
     <!-- Time Picker Modal -->
-    <div id="timeModal" class="modal">
+    <div id="timeModal" class="modal" role="dialog" aria-label="Select Time">
         <div class="modal-content">
             <div class="modal-header">
                 <h3>Select Time</h3>
-                <button class="close-modal" onclick="closeTimePicker()">×</button>
+                <button class="close-modal" onclick="closeOverlay()" aria-label="Close">×</button>
             </div>
             <div class="time-slots" id="timeSlots"></div>
         </div>
@@ -1385,11 +1418,17 @@
                     try {
                         customFonts[target] = await registerFont(record);
                     } catch (error) {
+                        // Draw with the default font, but keep the file so Save doesn't drop it
                         console.warn('Saved font could not be loaded:', error);
+                        customFonts[target] = { name: record.name, family: DEFAULT_FONT_FAMILY, face: null, record };
                     }
                 }
             }
         }
+
+        // Set when this device's designs and fonts couldn't be read. Sending settings to GitHub
+        // then would publish them without those files.
+        let uploadsUnreadable = false;
 
         async function loadUploadedFiles() {
             try {
@@ -1398,6 +1437,7 @@
                 for (const key of keys) entries.push([key, await fileStore.get(key)]);
                 await useFileRecords(entries);
             } catch (error) {
+                uploadsUnreadable = true;
                 console.warn('Could not read uploaded designs/fonts:', error);
             }
         }
@@ -1427,6 +1467,10 @@
             return bytes.buffer;
         }
 
+        // The published settings that what's loaded in this page is based on. The sync helper
+        // checks it, so Save can't replace published settings this page never loaded.
+        let settingsBaseId = null;
+
         function readSettingsId() {
             try {
                 return localStorage.getItem(SETTINGS_ID_KEY);
@@ -1436,6 +1480,7 @@
         }
 
         function writeSettingsId(id) {
+            settingsBaseId = id;
             try {
                 localStorage.setItem(SETTINGS_ID_KEY, id);
             } catch (error) {
@@ -1443,16 +1488,24 @@
             }
         }
 
-        async function fetchPublishedSettings() {
+        async function fetchSettingsFrom(url) {
             try {
                 // no-cache: check with the server every time, so a newly pushed settings.json shows up
-                const response = await fetch(SETTINGS_FILE, { cache: 'no-cache' });
+                const response = await fetch(url, { cache: 'no-cache' });
                 if (!response.ok) return null;
                 const bundle = await response.json();
                 return bundle && bundle.app === SETTINGS_APP && typeof bundle.id === 'string' ? bundle : null;
             } catch (error) {
-                return null; // no settings.json: use what's saved on this device
+                return null;
             }
+        }
+
+        async function fetchPublishedSettings() {
+            const published = await fetchSettingsFrom(SETTINGS_FILE);
+            if (published) return published;
+            // settings.json is missing from the project folder: the sync helper still has the
+            // published version. Without either, use what's saved on this device.
+            return canSendToGitHub() ? fetchSettingsFrom(SYNC_HELPER_URL) : null;
         }
 
         function bundleRecords(bundle) {
@@ -1478,6 +1531,7 @@
 
             textProfiles = profiles;
             await useFileRecords(entries);
+            settingsBaseId = bundle.id;
 
             // Keep them on this device as well, so they're there next time (and offline)
             try {
@@ -1492,6 +1546,7 @@
         async function loadSettings(publishedPromise, facilitiesLoaded) {
             // Text settings need the default coordinates from facilities.json
             const [published] = await Promise.all([publishedPromise, facilitiesLoaded]);
+            settingsBaseId = readSettingsId();
             if (published && published.id !== readSettingsId()) {
                 try {
                     await usePublishedSettings(published);
@@ -1554,10 +1609,14 @@
                 .catch(error => console.warn('Could not load settings:', error));
             await facilitiesLoaded;
             setDefaultDateTime();
+
+            // After a reload the app starts on Home, so step back over the old screens
+            goToHome();
             
             // Search functionality
             document.getElementById('searchBox').addEventListener('input', (e) => {
-                const searchTerm = e.target.value.toLowerCase();
+                if (!facilitiesData.length) return; // keep the "couldn't load" message
+                const searchTerm = e.target.value.trim().toLowerCase();
                 const filtered = facilitiesData.filter(facility => 
                     facility.name.toLowerCase().includes(searchTerm)
                 );
@@ -1567,8 +1626,12 @@
 
         function renderFacilities(facilities = facilitiesData) {
             const grid = document.getElementById('facilitiesGrid');
+            if (!facilities.length) {
+                grid.innerHTML = '<p class="subtitle">No facilities found. Try another word.</p>';
+                return;
+            }
             grid.innerHTML = facilities.map(facility => `
-                <div class="facility-card" onclick="openFacilityDetail(${facility.id})">
+                <div class="facility-card" role="button" tabindex="0" onclick="openFacilityDetail(${facility.id})">
                     <img src="${facility.image}" alt="${facility.name}" class="facility-image">
                     <div class="facility-info">
                         <div class="facility-name">${facility.name}</div>
@@ -1577,24 +1640,116 @@
             `).join('');
         }
 
-        function openFacilityDetail(facilityId) {
-            currentFacility = facilitiesData.find(f => f.id === facilityId);
-            document.getElementById('detailFacilityName').textContent = currentFacility.name;
-            document.getElementById('detailHeaderImage').src = currentFacility.image;
-            
-            // Set default time for this facility
-            setDefaultTime();
-            
-            document.getElementById('homePage').style.display = 'none';
-            document.getElementById('detailPage').classList.add('active');
-            document.getElementById('resultPage').classList.remove('active');
+        // ---------- Moving between screens ----------
+        // Every screen, and every picker or full screen image on top of one, is a step in the
+        // browser's history, so the phone's Back button goes back one step instead of leaving.
+        // State: { view, depth, facilityId?, overlay? }
+        const HOME = { view: 'home', depth: 0 };
+        const OVERLAYS = { date: 'dateModal', time: 'timeModal', fullscreen: 'fullscreenOverlay' };
+        let shownOverlay = null;
+        let focusBeforeOverlay = null;
+        let leaving = false; // going back is asynchronous: ignore extra taps until it happens
+
+        function currentState() {
+            return (history.state && history.state.view) ? history.state : HOME;
+        }
+
+        function goTo(view, extra = {}, replace = false) {
+            if (leaving) return;
+            const state = { view, depth: currentState().depth + (replace ? 0 : 1), ...extra };
+            if (replace) history.replaceState(state, '');
+            else history.pushState(state, '');
+            showView(state);
+        }
+
+        function goBack(steps = 1) {
+            if (leaving || currentState().depth < steps) return;
+            leaving = true;
+            setTimeout(() => { leaving = false; }, 500); // in case the browser never answers
+            history.go(-steps);
         }
 
         function goToHome() {
-            document.getElementById('homePage').style.display = 'block';
-            document.getElementById('detailPage').classList.remove('active');
-            document.getElementById('resultPage').classList.remove('active');
-            document.getElementById('coordinatesPage').classList.remove('active');
+            const { depth } = currentState();
+            if (depth) goBack(depth);
+        }
+
+        function openOverlay(name) {
+            const { view, facilityId, overlay } = currentState();
+            if (!overlay) goTo(view, { facilityId, overlay: name });
+        }
+
+        function closeOverlay() {
+            if (!currentState().overlay || leaving) return;
+            showOverlay(null);
+            goBack();
+        }
+
+        function showOverlay(name) {
+            if (name === shownOverlay) return;
+            for (const [key, id] of Object.entries(OVERLAYS)) {
+                document.getElementById(id).classList.toggle('active', key === name);
+            }
+            // Keep the keyboard inside the picker, and put it back where it was afterwards
+            if (!shownOverlay) focusBeforeOverlay = document.activeElement;
+            document.querySelector('.container').inert = Boolean(name);
+            shownOverlay = name;
+            if (name) {
+                const box = document.getElementById(OVERLAYS[name]);
+                (box.querySelector('.selected[tabindex]') || box.querySelector('button') || box).focus();
+            } else if (focusBeforeOverlay) {
+                focusBeforeOverlay.focus({ preventScroll: true });
+                focusBeforeOverlay = null;
+            }
+        }
+
+        function showView({ view, overlay = null }) {
+            if (view !== 'settings') discardEditor();
+            document.getElementById('homePage').style.display = view === 'home' ? 'block' : 'none';
+            document.getElementById('detailPage').classList.toggle('active', view === 'detail');
+            document.getElementById('resultPage').classList.toggle('active', view === 'result');
+            document.getElementById('coordinatesPage').classList.toggle('active', view === 'settings');
+            if (view === 'settings' && !editor) startEditor();
+            if (overlay === 'date') startCalendar();
+            if (overlay === 'time') renderTimeSlots();
+            showOverlay(overlay);
+        }
+
+        window.addEventListener('popstate', () => {
+            leaving = false;
+            const state = currentState();
+            if (state.view === 'detail' && (!currentFacility || currentFacility.id !== state.facilityId)) {
+                // Forward to a facility that isn't the open one
+                if (!prepareFacility(state.facilityId)) return goToHome();
+            }
+            // Forward to a booking whose image is gone (the page was reloaded)
+            if (state.view === 'result' && !document.getElementById('resultPage').classList.contains('ready')) {
+                return goToHome();
+            }
+            showView(state);
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeOverlay();
+            } else if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[role="button"]')) {
+                event.preventDefault();
+                if (!event.repeat) event.target.click();
+            }
+        });
+
+        function prepareFacility(facilityId) {
+            const facility = facilitiesData.find(f => f.id === facilityId);
+            if (!facility) return false;
+            currentFacility = facility;
+            document.getElementById('detailFacilityName').textContent = facility.name;
+            document.getElementById('detailHeaderImage').src = facility.image;
+            setDefaultTime();
+            return true;
+        }
+
+        function openFacilityDetail(facilityId) {
+            if (!leaving && prepareFacility(facilityId)) goTo('detail', { facilityId });
         }
 
         // ---------- Design & Text settings page (⚙) ----------
@@ -1612,7 +1767,16 @@
         };
 
         function openCoordinates() {
-            editor = {
+            goTo('settings');
+        }
+
+        // The settings can't be changed until they're loaded, or a change would start from the defaults
+        function setEditorLoading(loading) {
+            document.querySelectorAll('#coordinatesPage > :not(.header)').forEach(section => { section.inert = loading; });
+        }
+
+        function startEditor() {
+            const opened = editor = {
                 target: 'all',
                 designs: {}, // key -> { name, url, record } or null (removed)
                 fonts: {},   // key -> { name, family, face, record } or null (removed)
@@ -1627,16 +1791,13 @@
             select.value = 'all';
 
             showSettingsMessage('');
-            const saveButton = document.getElementById('saveSettingsBtn');
-            saveButton.disabled = false;
-            saveButton.textContent = 'Save';
+            updateSaveButton();
             renderEditorControls();
-            document.getElementById('homePage').style.display = 'none';
-            document.getElementById('coordinatesPage').classList.add('active');
-
             setupCanvasDrag();
+            setEditorLoading(true);
             uploadsReady.then(() => {
-                if (!editor) return;
+                if (editor !== opened) return;
+                setEditorLoading(false);
                 renderEditorControls();
                 loadPreviewImage();
             });
@@ -1889,6 +2050,12 @@
             const loadId = ++previewLoadId;
             const src = designSrc(editorFacility(), editor.designs);
 
+            // Don't leave another facility's design (or its error) up while this one loads
+            const canvas = document.getElementById('previewCanvas');
+            dragState.canvasImage = null;
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            showSettingsMessage('');
+
             Promise.all([loadImage(src), ensureDefaultFont()])
                 .then(([img]) => {
                     if (loadId !== previewLoadId || !editor) return;
@@ -1896,6 +2063,7 @@
                     updatePreview();
                 })
                 .catch(error => {
+                    if (loadId !== previewLoadId || !editor) return;
                     console.error('Error loading preview:', error);
                     showSettingsMessage("Couldn't load this design for the preview.");
                 });
@@ -2066,38 +2234,50 @@
             updatePreview();
         }
 
+        let storing = false;        // writing the changes to this device
+        let saveInProgress = false; // storing them, then sending them to GitHub
+
+        function updateSaveButton() {
+            const button = document.getElementById('saveSettingsBtn');
+            button.disabled = saveInProgress;
+            button.textContent = !saveInProgress ? 'Save' : storing ? 'Saving…' : 'Sending to GitHub…';
+        }
+
         // Save the page's changes on this device and put them into use.
-        // Returns false (and shows why) if storage failed.
-        async function storeEditorChanges() {
-            const changes = editor;
+        // Returns an error message, or '' if everything was saved.
+        async function storeEditorChanges(changes) {
+            const designs = Object.entries(changes.designs);
+            const fonts = Object.entries(changes.fonts);
 
             // Store uploaded files first, so nothing is half-saved if storage fails
             try {
-                for (const [key, design] of Object.entries(changes.designs)) {
+                for (const [key, design] of designs) {
                     if (design) await fileStore.set(`design:${key}`, design.record);
                     else await fileStore.remove(`design:${key}`);
                 }
-                for (const [key, font] of Object.entries(changes.fonts)) {
+                for (const [key, font] of fonts) {
                     if (font) await fileStore.set(`font:${key}`, font.record);
                     else await fileStore.remove(`font:${key}`);
                     if (key === 'all') await fileStore.remove('font'); // key used by an older version
                 }
             } catch (error) {
                 console.error('Could not save uploads:', error);
-                showSettingsMessage("Couldn't save your design or font on this device (storage is blocked or full).");
-                return false;
+                return "Couldn't save your design or font on this device (storage is blocked or full).";
             }
 
-            // Put the new designs, fonts and text settings into use
-            for (const [key, design] of Object.entries(changes.designs)) {
+            // Put the new designs, fonts and text settings into use. What's saved is no longer
+            // an unsaved change, so Back has nothing left to throw away.
+            for (const [key, design] of designs) {
                 if (customDesigns[key]) URL.revokeObjectURL(customDesigns[key].url);
                 if (design) customDesigns[key] = { name: design.name, url: design.url, record: design.record };
                 else delete customDesigns[key];
+                if (changes.designs[key] === design) delete changes.designs[key];
             }
-            for (const [key, font] of Object.entries(changes.fonts)) {
-                if (customFonts[key]) document.fonts.delete(customFonts[key].face);
+            for (const [key, font] of fonts) {
+                if (customFonts[key] && customFonts[key].face) document.fonts.delete(customFonts[key].face);
                 if (font) customFonts[key] = { name: font.name, family: font.family, face: font.face, record: font.record };
                 else delete customFonts[key];
+                if (changes.fonts[key] === font) delete changes.fonts[key];
             }
             for (const [key, profile] of Object.entries(changes.texts)) {
                 if (profile) textProfiles[key] = copyTextProfile(profile);
@@ -2107,43 +2287,60 @@
                 saveTextProfiles();
             } catch (error) {
                 console.error('Could not save text settings:', error);
+                return "Couldn't save your text settings on this device (storage is blocked or full).";
             }
-
-            // Everything is saved now, so there's nothing left to throw away on Back
-            changes.designs = {};
-            changes.fonts = {};
             changes.texts = {};
-            return true;
+            return '';
         }
 
         async function saveCoordinates() {
-            if (!editor) return;
-            const button = document.getElementById('saveSettingsBtn');
-            button.disabled = true;
-            if (!(await storeEditorChanges())) {
-                button.disabled = false;
+            if (!editor || saveInProgress) return;
+            const changes = editor;
+            const page = document.getElementById('coordinatesPage');
+            let result;
+
+            saveInProgress = storing = true;
+            updateSaveButton();
+            page.inert = true; // only while storing: you can keep working while it's sent to GitHub
+            try {
+                const problem = await storeEditorChanges(changes);
+                storing = false;
+                page.inert = false;
+                updateSaveButton();
+
+                if (problem) result = { ok: false, message: problem };
+                // On this computer, Save also sends the settings to GitHub
+                else if (canSendToGitHub()) result = await sendToGitHub();
+                else result = { ok: true, message: 'Saved on this device.' };
+            } catch (error) {
+                console.error('Save failed:', error);
+                result = { ok: false, message: "Something went wrong while saving. Press Save to try again." };
+            } finally {
+                saveInProgress = storing = false;
+                page.inert = false;
+                updateSaveButton();
+            }
+
+            // You may have left the page (or opened it again) in the meantime
+            const stillHere = editor === changes;
+            if (!result.ok) {
+                if (!stillHere) return showToast(result.message, true);
+                renderEditorControls();
+                showSettingsMessage(result.message);
+                document.getElementById('settingsMessage').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
 
-            // On this computer, Save also sends the settings to GitHub
-            if (canSendToGitHub()) {
-                button.textContent = 'Sending to GitHub…';
-                const result = await sendToGitHub();
-                button.textContent = 'Save';
-                if (!result.ok) {
-                    button.disabled = false;
-                    renderEditorControls();
-                    showSettingsMessage(result.message);
-                    document.getElementById('settingsMessage').scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    return;
-                }
-                showToast(result.message);
-            } else {
-                showToast('Saved on this device.');
+            showToast(result.message);
+            if (!stillHere) return;
+            const changedSince = [changes.designs, changes.fonts, changes.texts].some(group => Object.keys(group).length);
+            if (changedSince) {
+                renderEditorControls();
+                showSettingsMessage('You changed something else while this was saving. Press Save again to keep that too.');
+                document.getElementById('settingsMessage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
             }
-
-            editor = null;
-            goToHome();
+            goBack();
         }
 
         // Every saved design, font and text setting in one file (files as base64).
@@ -2170,32 +2367,50 @@
 
         // ---------- Sending settings to GitHub ----------
         // A web page can't write files or push to GitHub by itself, so the app hands its settings
-        // to sync-helper.py, which VS Code starts when the project is opened (.vscode/tasks.json).
+        // to sync-helper.py. "Open Booking App.bat" starts it and opens the app; VS Code also starts
+        // it when the project is opened (.vscode/tasks.json).
         // The helper writes settings.json, then commits and pushes just that file.
         const SYNC_HELPER_URL = 'http://127.0.0.1:8766/settings.json';
 
-        // Only when the app runs from the project on this computer (Live Server)
+        // Only when the app runs from the project on this computer
         function canSendToGitHub() {
             return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
         }
 
         async function sendToGitHub() {
+            if (uploadsUnreadable) {
+                return {
+                    ok: false,
+                    message: "Your changes are saved on this computer, but they weren't sent to GitHub because this browser couldn't read its saved designs and fonts. Reload the page, then press Save again."
+                };
+            }
             const bundle = await buildSettingsBundle();
             let response;
             try {
                 response = await fetch(SYNC_HELPER_URL, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'X-Settings-Base': settingsBaseId || '' },
                     body: JSON.stringify(bundle)
                 });
             } catch (error) {
                 return {
                     ok: false,
-                    message: "Your changes are saved on this computer, but they weren't sent to GitHub because the sync helper isn't running. Close and reopen the project in VS Code (that starts the helper), then press Save again."
+                    message: "Your changes are saved on this computer, but they weren't sent to GitHub because the sync helper isn't running. Double-click \"Open Booking App\" in the project folder, wait for its window to appear, then press Save again here."
                 };
             }
 
             const result = await response.json().catch(() => ({}));
+            if (result.status === 'conflict') {
+                // Forget which settings this browser has, so a reload takes the published ones
+                localStorage.removeItem(SETTINGS_ID_KEY);
+                return {
+                    ok: false,
+                    message: "Nothing was sent to GitHub, because your published settings are newer than the ones on this page and would have been replaced. Reload the page to get them, then make your change again."
+                };
+            }
+            // This browser already has these settings: don't load them again from settings.json.
+            // They're committed even if the push failed, so the next Save starts from them.
+            if (result.committed) writeSettingsId(bundle.id);
             if (!response.ok || !['pushed', 'unchanged'].includes(result.status)) {
                 return {
                     ok: false,
@@ -2203,8 +2418,6 @@
                 };
             }
 
-            // This browser already has these settings: don't load them again from settings.json
-            writeSettingsId(bundle.id);
             return {
                 ok: true,
                 message: result.status === 'pushed'
@@ -2215,22 +2428,23 @@
 
         let toastTimer = null;
 
-        function showToast(text) {
+        function showToast(text, isError = false) {
             const toast = document.getElementById('toast');
             toast.textContent = text;
+            toast.classList.toggle('error', isError);
             toast.classList.add('visible');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toast.classList.remove('visible'), 5000);
+            toastTimer = setTimeout(() => toast.classList.remove('visible'), isError ? 12000 : 5000);
         }
 
-        function cancelCoordinates() {
-            // Leaving without saving throws away every change made on this page
-            if (editor) {
+        // Leaving the settings page without saving throws away every change made on it
+        function discardEditor() {
+            // Changes that are being stored right now are about to be used, so leave those alone
+            if (editor && !storing) {
                 Object.keys(editor.designs).forEach(revokeDraftDesign);
                 Object.keys(editor.fonts).forEach(discardDraftFont);
-                editor = null;
             }
-            goToHome();
+            editor = null;
         }
 
         function setDefaultDateTime() {
@@ -2244,41 +2458,52 @@
             updateTimeDisplay();
         }
 
+        function facilitySlots() {
+            return (currentFacility && currentFacility.timeSlots) || [];
+        }
+
+        function startOfToday() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return today;
+        }
+
+        // A slot can be booked until it ends
+        function isSlotPast(slot, date) {
+            const times = parseTimeSlotRange(slot);
+            if (!times) return false;
+            const end = times.end <= times.start ? times.end + 24 * 60 : times.end; // past midnight
+            return new Date() >= new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, end);
+        }
+
+        // The slot running now or the next one. When today's are all over, the first one tomorrow.
         function setDefaultTime() {
-            // Set default time based on current facility's time slots
-            if (!currentFacility || !currentFacility.timeSlots || currentFacility.timeSlots.length === 0) return;
-            
-            const now = new Date();
-            const currentMinutes = now.getHours() * 60 + now.getMinutes();
-            
-            let selectedIndex = 0;
-            
-            // Try to find the slot that contains the current time or the next available slot
-            for (let i = 0; i < currentFacility.timeSlots.length; i++) {
-                const slot = currentFacility.timeSlots[i];
-                const times = parseTimeSlotRange(slot);
-                
-                if (times) {
-                    // If current time is within this slot
-                    if (currentMinutes >= times.start && currentMinutes < times.end) {
-                        selectedIndex = i;
-                        break;
-                    }
-                    // If current time is before this slot, select it
-                    else if (currentMinutes < times.start) {
-                        selectedIndex = i;
-                        break;
-                    }
-                    // If current time is after this slot, keep looking (or use last one)
-                    else if (currentMinutes >= times.end) {
-                        selectedIndex = i; // Keep updating, will be last slot if all are past
-                    }
+            const today = startOfToday();
+            if (selectedDate < today) selectedDate = today; // the page was left open overnight
+
+            const slots = facilitySlots();
+            selectedTime = slots.find(slot => !isSlotPast(slot, today)) || null;
+            if (!selectedTime && slots.length) {
+                if (selectedDate.toDateString() === today.toDateString()) {
+                    selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
                 }
+                selectedTime = slots[0];
             }
-            
-            selectedTime = currentFacility.timeSlots[selectedIndex];
+            updateDateDisplay();
             updateTimeDisplay();
         }
+
+        // Moves the booking to the next open slot if the chosen one is over. Returns true if it did.
+        function replacePastSelection() {
+            if (!selectedTime || !isSlotPast(selectedTime, selectedDate)) return false;
+            setDefaultTime();
+            return true;
+        }
+
+        // Coming back to a page left open for hours
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && currentState().view === 'detail') replacePastSelection();
+        });
 
         function parseTimeSlotRange(slot) {
             // Parse "9:00 AM - 11:00 AM" or "1:00 PM - 3:00 PM" etc.
@@ -2319,14 +2544,13 @@
 
         // Date Picker
         function openDatePicker() {
+            openOverlay('date');
+        }
+
+        function startCalendar() {
             // Always the 1st, so changing months never overflows (Jan 31 + 1 month = Mar 3)
             currentCalendarDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
             renderCalendar();
-            document.getElementById('dateModal').classList.add('active');
-        }
-
-        function closeDatePicker() {
-            document.getElementById('dateModal').classList.remove('active');
         }
 
         function renderCalendar() {
@@ -2349,18 +2573,20 @@
             }
 
             // Days of month
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
+            const today = startOfToday();
+            const slots = facilitySlots();
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const currentDate = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth(), day);
                 const isSelected = selectedDate.getDate() === day && 
                                   selectedDate.getMonth() === currentCalendarDate.getMonth() &&
                                   selectedDate.getFullYear() === currentCalendarDate.getFullYear();
-                const isPast = currentDate < today;
+                // Today is over too once its last slot has ended
+                const isPast = currentDate < today ||
+                    (slots.length > 0 && slots.every(slot => isSlotPast(slot, currentDate)));
                 
                 html += `<div class="calendar-day ${isSelected ? 'selected' : ''} ${isPast ? 'disabled' : ''}" 
-                         onclick="${isPast ? '' : `selectDate(${day})`}">${day}</div>`;
+                         role="button" ${isPast ? 'aria-disabled="true"' : `tabindex="0" onclick="selectDate(${day})"`}>${day}</div>`;
             }
 
             grid.innerHTML = html;
@@ -2369,7 +2595,8 @@
         function selectDate(day) {
             selectedDate = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth(), day);
             updateDateDisplay();
-            closeDatePicker();
+            replacePastSelection();
+            closeOverlay();
         }
 
         function previousMonth() {
@@ -2384,41 +2611,44 @@
 
         // Time Picker
         function openTimePicker() {
-            renderTimeSlots();
-            document.getElementById('timeModal').classList.add('active');
-        }
-
-        function closeTimePicker() {
-            document.getElementById('timeModal').classList.remove('active');
+            openOverlay('time');
         }
 
         function renderTimeSlots() {
-            if (!currentFacility || !currentFacility.timeSlots) return;
-            
             const container = document.getElementById('timeSlots');
-            container.innerHTML = currentFacility.timeSlots.map(slot => `
-                <div class="time-slot ${selectedTime === slot ? 'selected' : ''}" 
-                     onclick="selectTime('${slot}')">
+            container.innerHTML = facilitySlots().map(slot => {
+                const isPast = isSlotPast(slot, selectedDate);
+                return `
+                <div class="time-slot ${selectedTime === slot ? 'selected' : ''} ${isPast ? 'disabled' : ''}" 
+                     role="button" ${isPast ? 'aria-disabled="true"' : `tabindex="0" onclick="selectTime('${slot}')"`}>
                     ${slot}
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function selectTime(slot) {
+            if (isSlotPast(slot, selectedDate)) return renderTimeSlots(); // it ended while the picker was open
             selectedTime = slot;
             updateTimeDisplay();
-            closeTimePicker();
+            closeOverlay();
         }
 
         // Confirm Booking
         function confirmBooking() {
+            if (leaving || currentState().view !== 'detail') return;
             if (!selectedTime) {
+                showToast('This facility has no times to book.', true);
+                return;
+            }
+            if (replacePastSelection()) {
+                showToast('That time has passed, so the next one is selected. Check it, then confirm again.', true);
                 return;
             }
 
-            document.getElementById('detailPage').classList.remove('active');
-            document.getElementById('resultPage').classList.add('active');
-            
+            // Takes the place of the facility's screen, so Back goes to Home like the ← button
+            goTo('result', { facilityId: currentFacility.id }, true);
+
             // Generate image and show fullscreen when ready
             generateBookingImage(true);
         }
@@ -2429,14 +2659,21 @@
             const canvas = document.getElementById('resultCanvas');
             const ctx = canvas.getContext('2d');
             const renderId = ++bookingRenderId;
+            const page = document.getElementById('resultPage');
+            const title = document.getElementById('resultTitle');
             const message = document.getElementById('resultMessage');
-            message.textContent = 'Your booking has been confirmed';
+
+            // Never show or download the previous booking's image under this one
+            page.classList.remove('ready');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            title.textContent = 'Your Booking';
+            message.textContent = 'Preparing your booking…';
 
             // Wait for saved uploads, the design and the font, otherwise the text is drawn in Arial
             uploadsReady
                 .then(() => Promise.all([loadImage(designSrc(currentFacility)), ensureDefaultFont()]))
                 .then(([img]) => {
-                // A newer booking was started (or you went back) while this one loaded
+                // A newer booking was started while this one loaded
                 if (renderId !== bookingRenderId) return;
 
                 // Use image's natural dimensions - DO NOT CHANGE
@@ -2453,6 +2690,10 @@
                 drawText(ctx, formatDate(selectedDate), coords.dateX, coords.dateY, style, family);
                 drawText(ctx, selectedTime, coords.timeX, coords.timeY, style, family);
 
+                page.classList.add('ready');
+                title.textContent = 'Booking Confirmed';
+                message.textContent = 'Your booking has been confirmed';
+
                 // Show fullscreen automatically after image is fully rendered
                 if (autoFullscreen && document.getElementById('resultPage').classList.contains('active')) {
                     viewFullscreen();
@@ -2460,7 +2701,8 @@
             }).catch(error => {
                 if (renderId !== bookingRenderId) return;
                 console.error('Error generating booking image:', error);
-                message.textContent = `Couldn't load the image for ${currentFacility.name}`;
+                title.textContent = 'Something Went Wrong';
+                message.textContent = `Couldn't load the image for ${currentFacility.name}. Go back and try again.`;
             });
         }
 
@@ -2476,11 +2718,7 @@
             const canvas = document.getElementById('resultCanvas');
             const img = document.getElementById('fullscreenImage');
             img.src = canvas.toDataURL('image/png');
-            document.getElementById('fullscreenOverlay').classList.add('active');
-        }
-
-        function closeFullscreen() {
-            document.getElementById('fullscreenOverlay').classList.remove('active');
+            openOverlay('fullscreen');
         }
 
         // Initialize app
